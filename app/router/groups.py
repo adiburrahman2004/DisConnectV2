@@ -26,6 +26,27 @@ user_dependency = Annotated[dict, Depends(get_current_user)]
 
 # ---------------- Routes ----------------
 
+@router.get("/", status_code=status.HTTP_200_OK)
+def list_groups(
+    db: db_dependency,
+    user: user_dependency
+):
+    if user is None:
+        raise HTTPException(status_code=401, detail="Authentication Failed")
+
+    groups = db.query(Group).order_by(Group.GroupID).all()
+    return {
+        "groups": [
+            {
+                "GroupID": group.GroupID,
+                "GroupName": group.GroupName,
+                "MemberCount": group.MemberCount,
+            }
+            for group in groups
+        ]
+    }
+
+
 @router.get("/{group_id}/members", status_code=status.HTTP_200_OK)
 def get_group_members(
     group_id: int, 
@@ -66,17 +87,19 @@ def get_group_members(
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
 def create_group(
-    group_name: str, 
-    db: db_dependency, 
+    group_name: str,
+    db: db_dependency,
     user: user_dependency
 ):
-    """Example helper route to create a new group."""
+    """Create a new group. Admin only route."""
     if user is None:
         raise HTTPException(status_code=401, detail="Authentication Failed")
+    if user.get("is_admin") != 1:
+        raise HTTPException(status_code=403, detail="Admin privileges required")
 
     new_group = Group(
         GroupName=group_name,
-        MemberCount=1 # Starting with the creator
+        MemberCount=0
     )
     
     db.add(new_group)

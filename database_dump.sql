@@ -18,12 +18,6 @@ SET @MYSQLDUMP_TEMP_LOG_BIN = @@SESSION.SQL_LOG_BIN;
 SET @@SESSION.SQL_LOG_BIN= 0;
 
 --
--- GTID state at the beginning of the backup 
---
-
-SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ 'ddccdff2-f8ec-11f0-af70-a321bc4b4575:1-206';
-
---
 -- Table structure for table `ADD/DROP`
 --
 
@@ -37,7 +31,7 @@ CREATE TABLE `ADD/DROP` (
   KEY `TripID` (`TripID`),
   CONSTRAINT `add/drop_ibfk_1` FOREIGN KEY (`AdminID`) REFERENCES `User` (`ID`),
   CONSTRAINT `add/drop_ibfk_2` FOREIGN KEY (`TripID`) REFERENCES `TRIP` (`TripID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -62,7 +56,7 @@ CREATE TABLE `Badge` (
   `Name` varchar(255) DEFAULT NULL,
   `Description` text,
   PRIMARY KEY (`BadgeID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -90,7 +84,7 @@ CREATE TABLE `Destination` (
   PRIMARY KEY (`DestinationID`),
   KEY `RecordID` (`RecordID`),
   CONSTRAINT `destination_ibfk_1` FOREIGN KEY (`RecordID`) REFERENCES `TravelRecord` (`RecordID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -118,7 +112,7 @@ CREATE TABLE `Earns` (
   KEY `BadgeID` (`BadgeID`),
   CONSTRAINT `earns_ibfk_1` FOREIGN KEY (`ID`) REFERENCES `User` (`ID`),
   CONSTRAINT `earns_ibfk_2` FOREIGN KEY (`BadgeID`) REFERENCES `Badge` (`BadgeID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -143,7 +137,7 @@ CREATE TABLE `Group` (
   `GroupName` varchar(255) DEFAULT NULL,
   `MemberCount` int DEFAULT NULL,
   PRIMARY KEY (`GroupID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -171,7 +165,7 @@ CREATE TABLE `GroupMember` (
   KEY `GroupID` (`GroupID`),
   CONSTRAINT `groupmember_ibfk_1` FOREIGN KEY (`UserID`) REFERENCES `User` (`ID`),
   CONSTRAINT `groupmember_ibfk_2` FOREIGN KEY (`GroupID`) REFERENCES `Group` (`GroupID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -199,7 +193,7 @@ CREATE TABLE `TravelRecord` (
   PRIMARY KEY (`RecordID`),
   KEY `UserID` (`UserID`),
   CONSTRAINT `travelrecord_ibfk_1` FOREIGN KEY (`UserID`) REFERENCES `User` (`ID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -232,7 +226,7 @@ CREATE TABLE `TRIP` (
   KEY `GroupID` (`GroupID`),
   CONSTRAINT `trip_ibfk_1` FOREIGN KEY (`RecordID`) REFERENCES `TravelRecord` (`RecordID`),
   CONSTRAINT `trip_ibfk_2` FOREIGN KEY (`GroupID`) REFERENCES `Group` (`GroupID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -262,7 +256,7 @@ CREATE TABLE `User` (
   `Username` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`ID`),
   UNIQUE KEY `Email` (`Email`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -289,7 +283,7 @@ CREATE TABLE `WishdFor` (
   KEY `DestinationID` (`DestinationID`),
   CONSTRAINT `wishdfor_ibfk_1` FOREIGN KEY (`UserID`) REFERENCES `User` (`ID`),
   CONSTRAINT `wishdfor_ibfk_2` FOREIGN KEY (`DestinationID`) REFERENCES `Destination` (`DestinationID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
