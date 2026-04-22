@@ -55,7 +55,6 @@ class Destination(Base):
     DestinationID = Column(Integer, primary_key=True, index=True)
     Name = Column(String(255))
     Region = Column(String(255))
-    RecordID = Column(Integer, ForeignKey("TravelRecord.RecordID"))
 
 class Trip(Base):
     __tablename__ = "TRIP"

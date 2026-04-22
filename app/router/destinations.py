@@ -4,12 +4,16 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from database import SessionLocal
 from .auth import get_current_user
+from pydantic import BaseModel
 
 router = APIRouter(
     prefix="/destinations",
     tags=["Destinations"]
 )
-
+class DestinationCreate(BaseModel):
+    name: str
+    region: str
+    record_id: int
 
 def get_db():
     db = SessionLocal()
@@ -27,7 +31,7 @@ user_dependency = Annotated[dict, Depends(get_current_user)]
 @router.get("/", status_code=status.HTTP_200_OK)
 def list_destinations(db: db_dependency):
     sql = text(
-        "SELECT DestinationID, Name, Region, RecordID "
+        "SELECT DestinationID, Name, Region "
         "FROM Destination "
         "ORDER BY DestinationID"
     )
@@ -40,7 +44,6 @@ def list_destinations(db: db_dependency):
 def add_destination(
     name: str,
     region: str,
-    record_id: int,
     user: user_dependency,
     db: db_dependency,
 ):
@@ -49,15 +52,16 @@ def add_destination(
     if user.get("is_admin") != 1:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin required")
 
+    # Removed RecordID from the SQL query
     sql = text(
-        "INSERT INTO Destination (Name, Region, RecordID) "
-        "VALUES (:name, :region, :record_id)"
+        "INSERT INTO Destination (Name, Region) "
+        "VALUES (:name, :region)"
     )
     try:
-        db.execute(sql, {"name": name, "region": region, "record_id": record_id})
+        db.execute(sql, {"name": name, "region": region})
         db.commit()
-    except Exception:
+    except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Could not add destination")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
-    return {"message": "Destination created", "destination": {"Name": name, "Region": region, "RecordID": record_id}}
+    return {"message": "Destination created", "destination": {"Name": name, "Region": region}}

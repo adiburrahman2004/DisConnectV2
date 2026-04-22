@@ -150,10 +150,11 @@ def get_destination_popularity():
     return response.json()
 
 
-def create_destination(token, name, region, record_id):
-    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    payload = {"name": name, "region": region, "record_id": int(record_id)}
-    response = requests.post(f"{API_URL}/destinations/", json=payload, headers=headers)
+def create_destination(token, name, region): # Removed record_id
+    headers = {"Authorization": f"Bearer {token}"}
+    # Using params=payload to match FastAPI's query parameter expectation
+    payload = {"name": name, "region": region} 
+    response = requests.post(f"{API_URL}/destinations/", params=payload, headers=headers)
     return response.json()
 
 
@@ -256,17 +257,18 @@ with gr.Blocks() as demo:
         wishlist_btn.click(get_wishlist, inputs=[token_state], outputs=wishlist_data)
 
         with gr.Column(visible=False) as admin_destination_section:
-            admin_dest_label = gr.Markdown("### Admin: Add Destination")
-            destination_name = gr.Textbox(label="Destination Name")
-            destination_region = gr.Textbox(label="Destination Region")
-            destination_record = gr.Number(label="Record ID", value=1, precision=0)
-            destination_add_result = gr.JSON(label="Add Destination Result")
-            destination_add_btn = gr.Button("Add Destination")
-            destination_add_btn.click(
-                create_destination,
-                inputs=[token_state, destination_name, destination_region, destination_record],
-                outputs=destination_add_result,
-            )
+                    admin_dest_label = gr.Markdown("### Admin: Add Destination")
+                    destination_name = gr.Textbox(label="Destination Name")
+                    destination_region = gr.Textbox(label="Destination Region")
+                    # DELETE the destination_record = gr.Number(...) line entirely
+                    
+                    destination_add_result = gr.JSON(label="Add Destination Result")
+                    destination_add_btn = gr.Button("Add Destination")
+                    destination_add_btn.click(
+                        create_destination,
+                        inputs=[token_state, destination_name, destination_region], # Removed destination_record here
+                        outputs=destination_add_result,
+                    )
 
     with gr.Tab("Travel", visible=False) as travel_tab:
         travel_records = gr.JSON(label="My Travel Records")

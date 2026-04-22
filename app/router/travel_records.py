@@ -28,13 +28,13 @@ def list_travel_records(user: user_dependency, db: db_dependency):
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Login required")
 
+    # Updated SQL: Removed the JOIN and Destination columns since they are no longer linked this way
     sql = text(
-        "SELECT r.RecordID, r.Description, r.TimeStamp, r.UserID, "
-        "d.DestinationID AS DestinationID, d.Name AS DestinationName, d.Region AS DestinationRegion "
-        "FROM TravelRecord r "
-        "LEFT JOIN Destination d ON r.RecordID = d.RecordID "
-        "WHERE r.UserID = :user_id "
-        "ORDER BY r.RecordID DESC"
+        "SELECT RecordID, Description, TimeStamp, UserID "
+        "FROM TravelRecord "
+        "WHERE UserID = :user_id "
+        "ORDER BY RecordID DESC"
     )
+    
     rows = db.execute(sql, {"user_id": user["id"]}).mappings().all()
     return {"travel_records": [dict(row) for row in rows]}
