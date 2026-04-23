@@ -33,7 +33,7 @@ def list_destinations(db: db_dependency):
     sql = text(
         "SELECT DestinationID, Name, Region "
         "FROM Destination "
-        "ORDER BY DestinationID"
+        "ORDER BY DestinationID desc"
     )
     rows = db.execute(sql).mappings().all()
     return {"destinations": [dict(row) for row in rows]}
