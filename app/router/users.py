@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 
 # Internal imports
-from env.Disconnect_API.app.database import SessionLocal
-from env.Disconnect_API.app.models import User, Group
+from app.database import SessionLocal
+from app.models import User, Group
 from .auth import get_current_user # Matches your auth.py filename
 
 router = APIRouter(

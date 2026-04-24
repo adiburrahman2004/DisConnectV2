@@ -1,4 +1,4 @@
-from env.Disconnect_API.app.database import Base
+from app.database import Base
 from sqlalchemy import Column, Integer, String, SmallInteger, ForeignKey, Float, DateTime, text
 from sqlalchemy.orm import relationship
 

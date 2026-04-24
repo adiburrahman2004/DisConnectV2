@@ -4,7 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 # Internal imports
-from env.Disconnect_API.app.database import SessionLocal
+from app.database import SessionLocal
 from .auth import get_current_user  # JWT auth helper returns the current logged-in user
 
 router = APIRouter(

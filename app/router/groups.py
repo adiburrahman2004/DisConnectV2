@@ -3,9 +3,9 @@ from fastapi import APIRouter, HTTPException, Depends, status
 from sqlalchemy.orm import Session
 
 # Internal imports
-from env.Disconnect_API.app.database import SessionLocal
+from app.database import SessionLocal
 # Added 'Trip' here so the new route can access the planned trips!
-from env.Disconnect_API.app.models import User, Group, GroupMember, Trip 
+from app.models import User, Group, GroupMember, Trip 
 from .auth import get_current_user          
 
 router = APIRouter(

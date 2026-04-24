@@ -2,9 +2,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from env.Disconnect_API.app.database import SessionLocal
+from app.database import SessionLocal
 from .auth import get_current_user
-from env.Disconnect_API.app.models import Group, GroupMember, Destination
+from app.models import Group, GroupMember, Destination
 
 router = APIRouter(
     prefix="/wishlist",

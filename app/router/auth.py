@@ -9,8 +9,8 @@ from passlib.context import CryptContext
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from env.Disconnect_API.app.database import SessionLocal
-from env.Disconnect_API.app.models import User
+from app.database import SessionLocal
+from app.models import User
 
 # Load JWT secret key from the environment.
 # If this fallback value is used, update SECRET_KEY for production.

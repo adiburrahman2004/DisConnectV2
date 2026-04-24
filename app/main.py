@@ -1,12 +1,15 @@
-from env.Disconnect_API.app.router import auth, badges, destinations, groups, leaderboard, travel_records, trips, users
 from fastapi import FastAPI
-import env.Disconnect_API.app.models as models
 from passlib.context import CryptContext
-from env.Disconnect_API.app.database import engine, SessionLocal
 from dotenv import load_dotenv
-from env.Disconnect_API.app.router import wishlist
-from env.Disconnect_API.app.models import User
 
+# These imports assume you are running the server from the same directory as the 'app' folder
+from app.router import auth, badges, destinations, groups, leaderboard, travel_records, trips, users, wishlist
+from app.database import engine, SessionLocal
+import app.models as models
+from app.models import User
+
+# Load environment variables from .env file
+load_dotenv()
 # Load environment variables from .env file
 load_dotenv()
 
