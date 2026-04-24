@@ -1,4 +1,4 @@
-from database import Base
+from env.Disconnect_API.app.database import Base
 from sqlalchemy import Column, Integer, String, SmallInteger, ForeignKey, Float, DateTime, text
 from sqlalchemy.orm import relationship
 
@@ -10,6 +10,7 @@ class User(Base):
     Email = Column(String(255), unique=True)
     PhoneNumber = Column(String(50))
     ISAdmin = Column(SmallInteger, default=0)
+    IsGroupAdmin = Column(SmallInteger, default=0)
     Username = Column(String(255), unique=True)
     hashed_password = Column(String(255))
 
@@ -33,6 +34,7 @@ class Group(Base):
     GroupID = Column(Integer, primary_key=True, index=True)
     GroupName = Column(String(255))
     MemberCount = Column(Integer)
+    GroupAdminID = Column(Integer, ForeignKey("User.ID"))
 
 class GroupMember(Base):
     __tablename__ = "GroupMember"
@@ -48,6 +50,8 @@ class TravelRecord(Base):
     Description = Column(String(255))
     TimeStamp = Column(DateTime, server_default=text('CURRENT_TIMESTAMP'))
     UserID = Column(Integer, ForeignKey("User.ID"))
+    # ADD THIS LINE:
+    DestinationID = Column(Integer, ForeignKey("Destination.DestinationID"))
 
 class Destination(Base):
     __tablename__ = "Destination"

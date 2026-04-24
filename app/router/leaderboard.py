@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 from sqlalchemy import text
-from database import SessionLocal
+from env.Disconnect_API.app.database import SessionLocal
 
 router = APIRouter(
     prefix="/reports",
