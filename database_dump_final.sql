@@ -14,14 +14,14 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+SET @MYSQLDUMP_TEMP_LOG_BIN = @@SESSION.SQL_LOG_BIN;
+SET @@SESSION.SQL_LOG_BIN= 0;
 
 --
--- Current Database: `DisCo_v1`
+-- GTID state at the beginning of the backup 
 --
 
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `DisCo_v1` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
-
-USE `DisCo_v1`;
+SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ 'ddccdff2-f8ec-11f0-af70-a321bc4b4575:1-365';
 
 --
 -- Table structure for table `ADD/DROP`
@@ -143,7 +143,7 @@ CREATE TABLE `Group` (
   PRIMARY KEY (`GroupID`),
   KEY `fk_group_admin` (`GroupAdminID`),
   CONSTRAINT `fk_group_admin` FOREIGN KEY (`GroupAdminID`) REFERENCES `User` (`ID`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -152,8 +152,42 @@ CREATE TABLE `Group` (
 
 LOCK TABLES `Group` WRITE;
 /*!40000 ALTER TABLE `Group` DISABLE KEYS */;
-INSERT INTO `Group` VALUES (1,'Europe Explorers',2,1),(2,'Bali Beach Boys',2,2),(3,'Sokhina',0,1),(4,'1',0,3),(5,'Desi',9,6),(6,'Expedition to Paris',3,9);
+INSERT INTO `Group` VALUES (1,'Europe Explorers',2,1),(2,'Bali Beach Boys',2,2),(3,'Sokhina',0,1),(4,'1',0,3),(5,'Desi',9,6),(6,'Expedition to Paris',3,9),(8,'Expedition to Uluwatu',3,5),(9,'Expedition to Uluwatu',3,9),(10,'Expedition to Dhaka',2,5),(14,'Trip to Uluwatu',1,5),(15,'Trip to Uluwatu',1,5),(18,'Paris (Solo)',NULL,5),(19,'Uluwatu (Solo)',NULL,5),(20,'Tokyo (Solo)',NULL,5),(21,'New York (Solo)',NULL,5),(22,'Cairo (Solo)',NULL,5);
 /*!40000 ALTER TABLE `Group` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `GroupInvitation`
+--
+
+DROP TABLE IF EXISTS `GroupInvitation`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `GroupInvitation` (
+  `InvitationID` int NOT NULL AUTO_INCREMENT,
+  `GroupID` int NOT NULL,
+  `SenderID` int NOT NULL,
+  `ReceiverID` int NOT NULL,
+  `Status` enum('Pending','Accepted','Declined') DEFAULT 'Pending',
+  `CreatedAt` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`InvitationID`),
+  KEY `GroupID` (`GroupID`),
+  KEY `SenderID` (`SenderID`),
+  KEY `ReceiverID` (`ReceiverID`),
+  CONSTRAINT `groupinvitation_ibfk_1` FOREIGN KEY (`GroupID`) REFERENCES `Group` (`GroupID`),
+  CONSTRAINT `groupinvitation_ibfk_2` FOREIGN KEY (`SenderID`) REFERENCES `User` (`ID`),
+  CONSTRAINT `groupinvitation_ibfk_3` FOREIGN KEY (`ReceiverID`) REFERENCES `User` (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `GroupInvitation`
+--
+
+LOCK TABLES `GroupInvitation` WRITE;
+/*!40000 ALTER TABLE `GroupInvitation` DISABLE KEYS */;
+INSERT INTO `GroupInvitation` VALUES (1,1,5,1,'Pending','2026-04-25 15:28:42'),(2,14,5,1,'Pending','2026-04-25 16:13:31'),(3,2,5,2,'Pending','2026-04-25 16:13:36'),(4,15,5,1,'Pending','2026-04-25 16:33:12');
+/*!40000 ALTER TABLE `GroupInvitation` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -167,6 +201,7 @@ CREATE TABLE `GroupMember` (
   `UserID` int NOT NULL,
   `GroupID` int NOT NULL,
   `Paid_amount` decimal(10,2) DEFAULT NULL,
+  `Role` enum('Admin','Member') DEFAULT 'Member',
   PRIMARY KEY (`UserID`,`GroupID`),
   KEY `GroupID` (`GroupID`),
   CONSTRAINT `groupmember_ibfk_1` FOREIGN KEY (`UserID`) REFERENCES `User` (`ID`),
@@ -180,7 +215,7 @@ CREATE TABLE `GroupMember` (
 
 LOCK TABLES `GroupMember` WRITE;
 /*!40000 ALTER TABLE `GroupMember` DISABLE KEYS */;
-INSERT INTO `GroupMember` VALUES (1,1,500.50),(1,5,0.00),(2,1,450.00),(2,5,0.00),(2,6,0.00),(3,2,300.75),(3,5,0.00),(4,2,300.75),(4,5,0.00),(5,5,0.00),(5,6,0.00),(6,5,0.00),(7,5,0.00),(8,5,0.00),(9,5,0.00),(9,6,0.00);
+INSERT INTO `GroupMember` VALUES (1,1,500.50,'Member'),(1,5,0.00,'Member'),(1,8,0.00,'Member'),(1,9,0.00,'Member'),(2,1,450.00,'Member'),(2,5,0.00,'Member'),(2,6,0.00,'Member'),(3,2,300.75,'Member'),(3,5,0.00,'Member'),(4,2,300.75,'Member'),(4,5,0.00,'Member'),(5,5,0.00,'Member'),(5,6,0.00,'Member'),(5,8,0.00,'Member'),(5,9,0.00,'Member'),(5,10,0.00,'Member'),(5,14,0.00,'Admin'),(5,15,0.00,'Admin'),(6,5,0.00,'Member'),(7,5,0.00,'Member'),(8,5,0.00,'Member'),(9,5,0.00,'Member'),(9,6,0.00,'Member'),(9,8,0.00,'Member'),(9,9,0.00,'Member'),(9,10,0.00,'Member');
 /*!40000 ALTER TABLE `GroupMember` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -244,7 +279,7 @@ CREATE TABLE `TRIP` (
 
 LOCK TABLES `TRIP` WRITE;
 /*!40000 ALTER TABLE `TRIP` DISABLE KEYS */;
-INSERT INTO `TRIP` VALUES (1,'Planned','2026-06-15',2500.00,0.00,501,1),(2,'Completed','2026-03-10',1200.00,1150.40,502,2);
+INSERT INTO `TRIP` VALUES (1,'Planned','2026-06-15',2500.00,0.00,501,1),(2,'Completed','2026-03-10',1200.00,1150.40,502,2),(3,'Completed','2026-04-25',0.00,0.00,NULL,18),(4,'Completed','2026-04-25',0.00,0.00,NULL,19),(5,'Completed','2026-04-25',0.00,0.00,NULL,20),(6,'Completed','2026-04-25',0.00,0.00,NULL,21),(7,'Completed','2026-04-25',0.00,0.00,NULL,22);
 /*!40000 ALTER TABLE `TRIP` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -266,7 +301,7 @@ CREATE TABLE `User` (
   `IsGroupAdmin` smallint DEFAULT '0',
   PRIMARY KEY (`ID`),
   UNIQUE KEY `Email` (`Email`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -275,7 +310,7 @@ CREATE TABLE `User` (
 
 LOCK TABLES `User` WRITE;
 /*!40000 ALTER TABLE `User` DISABLE KEYS */;
-INSERT INTO `User` VALUES (1,'Male','rakib@email.com','01711122233',1,'$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36KQsq6f0nI99YmJg9C.t22','Rakib',1),(2,'Female','sadia@email.com','01811122233',0,'$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36KQsq6f0nI99YmJg9C.t22','Sadia',1),(3,'Male','fahim@email.com','01911122233',0,'$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36KQsq6f0nI99YmJg9C.t22','Fahim',1),(4,'Female','nusrat@email.com','01611122233',0,'$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36KQsq6f0nI99YmJg9C.t22','Nusrat',0),(5,'Bi','admin@gmail.com','01800000',1,'$2b$12$4DftY1oSVB965q6UQc4f6.K0Fj0hUg5LCAMEyPvmrfPTVVPtQu0kq','admin',0),(6,'Bi','Hriddo@gmail.com','018000001',1,'$2b$12$3gbgmLXvNklfFj9dBgkN2.1jv2YtOHsgPYRtIe7jT2S90bnoUIP.G','admin1',1),(7,'male','usr@gmail.com','-567',0,'$2b$12$0kYhEdWNNUzwo5B2Oajn0.rQOP1xFUAWhmZCA33GxY/mZUrO7AzDK','usr',0),(8,'Male','hriddozawad@gmail.com','01867017046',0,'$2b$12$9a6JamwvEbN0FNuKDmwUKOuEnLxtTlBV6QiHbNU89yM2wu3c53JgS','_hriddo_',0),(9,'male','zawad@gmail.com','01867017046',0,'$2b$12$FyiGQDepqVA5G5V0r1iYGuct/3LTYqTGD7ktx5FfgN7pjlCPipVum','zawad',0);
+INSERT INTO `User` VALUES (1,'Male','rakib@email.com','01711122233',1,'$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36KQsq6f0nI99YmJg9C.t22','Rakib',1),(2,'Female','sadia@email.com','01811122233',0,'$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36KQsq6f0nI99YmJg9C.t22','Sadia',1),(3,'Male','fahim@email.com','01911122233',0,'$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36KQsq6f0nI99YmJg9C.t22','Fahim',1),(4,'Female','nusrat@email.com','01611122233',0,'$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36KQsq6f0nI99YmJg9C.t22','Nusrat',0),(5,'Bi','admin@gmail.com','01800000',1,'$2b$12$4DftY1oSVB965q6UQc4f6.K0Fj0hUg5LCAMEyPvmrfPTVVPtQu0kq','admin',0),(6,'Bi','Hriddo@gmail.com','018000001',1,'$2b$12$3gbgmLXvNklfFj9dBgkN2.1jv2YtOHsgPYRtIe7jT2S90bnoUIP.G','admin1',1),(7,'male','usr@gmail.com','-567',0,'$2b$12$0kYhEdWNNUzwo5B2Oajn0.rQOP1xFUAWhmZCA33GxY/mZUrO7AzDK','usr',0),(8,'Male','hriddozawad@gmail.com','01867017046',0,'$2b$12$9a6JamwvEbN0FNuKDmwUKOuEnLxtTlBV6QiHbNU89yM2wu3c53JgS','_hriddo_',0),(9,'male','zawad@gmail.com','01867017046',0,'$2b$12$FyiGQDepqVA5G5V0r1iYGuct/3LTYqTGD7ktx5FfgN7pjlCPipVum','zawad',0),(10,'Male','zawad.ishmam.hriddo@g.bracu.ac.bd','01867017046',0,'$2b$12$nS3DDiVzeang5tZEuKNP6eqAYAOUI0Hj7F2ERjRN7aLY1jM98XCOC','hriddo1',0);
 /*!40000 ALTER TABLE `User` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -302,9 +337,10 @@ CREATE TABLE `WishdFor` (
 
 LOCK TABLES `WishdFor` WRITE;
 /*!40000 ALTER TABLE `WishdFor` DISABLE KEYS */;
-INSERT INTO `WishdFor` VALUES (2,1),(5,1),(9,1),(1,2),(9,2),(5,3);
+INSERT INTO `WishdFor` VALUES (2,1),(1,2),(9,2),(9,3),(9,4);
 /*!40000 ALTER TABLE `WishdFor` ENABLE KEYS */;
 UNLOCK TABLES;
+SET @@SESSION.SQL_LOG_BIN = @MYSQLDUMP_TEMP_LOG_BIN;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -315,4 +351,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-04-24 20:54:14
+-- Dump completed on 2026-04-25 23:13:14

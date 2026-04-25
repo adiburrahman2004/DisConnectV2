@@ -36,7 +36,7 @@
     <div class="form-card">
       <div class="divider" style="margin-top:0;"><span>Start your journey</span></div>
 
-      <form action="/register" method="POST">
+      <form action="/auth/register" method="POST">
         
         {% if error %}
           <p class="error-text">{{ error }}</p>
@@ -79,7 +79,7 @@
 
       <p class="form-footer">
         Already have an account?
-        <a href="/login">Log In</a>
+        <a href="/auth/login">Log In</a>
       </p>
 
     </div>

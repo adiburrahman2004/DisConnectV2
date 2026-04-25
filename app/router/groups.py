@@ -7,7 +7,7 @@ from app.database import SessionLocal
 # Added 'Trip' here so the new route can access the planned trips!
 from app.models import User, Group, GroupMember, Trip 
 from .auth import get_current_user          
-
+from fastapi import APIRouter, HTTPException, Depends, status, Form
 router = APIRouter(
     prefix="/groups",
     tags=["Groups"]
@@ -142,9 +142,9 @@ def get_group_details_and_members(
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
 def create_group(
-    group_name: str,
-    db: db_dependency,
-    user: user_dependency
+    db: db_dependency,              # <-- Non-default argument (comes first)
+    user: user_dependency,          # <-- Non-default argument (comes first)
+    group_name: str = Form(...)     # <-- Default argument (comes last)
 ):
     """Create a new group. The creator becomes the admin and first member automatically."""
     if user is None:
@@ -153,7 +153,6 @@ def create_group(
     current_user_id = user.get("id")
 
     # 1. Create the Group entry
-    # We start MemberCount at 1 because the creator is the first member
     new_group = Group(
         GroupName=group_name,
         MemberCount=1,
@@ -163,19 +162,16 @@ def create_group(
     db.add(new_group)
     db.flush()  # Flush to get the new GroupID before committing
 
-    # 2. Automatically add the creator to the GroupMember table
+    # 2. Add the creator to GroupMember and set their Role to 'Admin'
     new_member = GroupMember(
         UserID=current_user_id,
         GroupID=new_group.GroupID,
-        Paid_amount=0.0
+        Paid_amount=0.0,
+        Role='Admin' # <-- ADDED THIS
     )
     db.add(new_member)
 
-    # 3. Update the User's profile to reflect they are now a Group Admin
-    user_record = db.query(User).filter(User.ID == current_user_id).first()
-    if user_record:
-        user_record.IsGroupAdmin = 1
-        db.add(user_record)
+    # REMOVED the global User.IsGroupAdmin update from here!
 
     try:
         db.commit()
@@ -257,7 +253,7 @@ def promote_group_admin(
     db: db_dependency,
     user: user_dependency
 ):
-    """Promote a user to group admin. Only current group admin can do this."""
+    """Promote a user to primary group admin. Only current group admin can do this."""
     if user is None:
         raise HTTPException(status_code=401, detail="Authentication Failed")
 
@@ -265,30 +261,35 @@ def promote_group_admin(
     if group is None:
         raise HTTPException(status_code=404, detail="Group not found")
 
-    # Check if current user is the group admin
     if group.GroupAdminID != user.get("id"):
         raise HTTPException(status_code=403, detail="Only group admin can promote members")
 
-    # Check if target user exists
     target_user = db.query(User).filter(User.ID == user_id).first()
     if target_user is None:
         raise HTTPException(status_code=404, detail="User not found")
 
-    # Update GroupAdminID to new user
+    # 1. Update primary GroupAdminID
     group.GroupAdminID = user_id
-    target_user.IsGroupAdmin = 1
-    
     db.add(group)
-    db.add(target_user)
+
+    # 2. Update their role in GroupMember to 'Admin' (REPLACED User table update)
+    group_member = db.query(GroupMember).filter(
+        GroupMember.GroupID == group_id, 
+        GroupMember.UserID == user_id
+    ).first()
+    
+    if group_member:
+        group_member.Role = 'Admin'
+        db.add(group_member)
+    
     db.commit()
 
     return {
-        "message": "Group admin promoted successfully",
+        "message": "Primary Group Admin transferred successfully",
         "group_id": group_id,
         "new_admin_id": user_id,
         "new_admin_email": target_user.Email
     }
-
 
 @router.put("/{group_id}/members/{user_id}/promote", status_code=status.HTTP_200_OK)
 def promote_group_member(
@@ -305,34 +306,27 @@ def promote_group_member(
     if group is None:
         raise HTTPException(status_code=404, detail="Group not found")
 
-    # Check if current user is the group admin
     if group.GroupAdminID != user.get("id"):
-        raise HTTPException(status_code=403, detail="Only group admin can promote members")
-
-    # Check if target user exists and is in the group
-    target_user = db.query(User).filter(User.ID == user_id).first()
-    if target_user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=403, detail="Only the primary group admin can promote members")
 
     group_member = db.query(GroupMember).filter(
         GroupMember.UserID == user_id,
         GroupMember.GroupID == group_id
     ).first()
+    
     if group_member is None:
         raise HTTPException(status_code=404, detail="User is not a member of this group")
 
-    # Mark as group admin
-    target_user.IsGroupAdmin = 1
-    db.add(target_user)
+    # Update role in GroupMember table (REPLACED User table update)
+    group_member.Role = 'Admin'
+    db.add(group_member)
     db.commit()
 
     return {
         "message": "User promoted to group admin",
         "group_id": group_id,
-        "user_id": user_id,
-        "user_email": target_user.Email
+        "user_id": user_id
     }
-
 
 @router.put("/{group_id}/members/{user_id}/demote", status_code=status.HTTP_200_OK)
 def demote_group_member(
@@ -349,27 +343,27 @@ def demote_group_member(
     if group is None:
         raise HTTPException(status_code=404, detail="Group not found")
 
-    # Check if current user is the group admin
     if group.GroupAdminID != user.get("id"):
-        raise HTTPException(status_code=403, detail="Only group admin can demote members")
+        raise HTTPException(status_code=403, detail="Only the primary group admin can demote members")
 
-    # Check if target user exists
-    target_user = db.query(User).filter(User.ID == user_id).first()
-    if target_user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    # Prevent demoting the main group admin
     if group.GroupAdminID == user_id:
-        raise HTTPException(status_code=400, detail="Cannot demote the main group admin")
+        raise HTTPException(status_code=400, detail="Cannot demote the primary group admin")
 
-    # Remove group admin flag
-    target_user.IsGroupAdmin = 0
-    db.add(target_user)
+    group_member = db.query(GroupMember).filter(
+        GroupMember.UserID == user_id,
+        GroupMember.GroupID == group_id
+    ).first()
+    
+    if group_member is None:
+        raise HTTPException(status_code=404, detail="User is not a member of this group")
+
+    # Demote back to Member (REPLACED User table update)
+    group_member.Role = 'Member'
+    db.add(group_member)
     db.commit()
 
     return {
-        "message": "User demoted from group admin",
+        "message": "User demoted to standard member",
         "group_id": group_id,
-        "user_id": user_id,
-        "user_email": target_user.Email
+        "user_id": user_id
     }

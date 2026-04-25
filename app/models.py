@@ -1,6 +1,7 @@
 from app.database import Base
-from sqlalchemy import Column, Integer, String, SmallInteger, ForeignKey, Float, DateTime, text
+from sqlalchemy import Column, Integer, String, SmallInteger, ForeignKey, Float, DateTime, text, Enum
 from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func 
 
 class User(Base):
     __tablename__ = "User"
@@ -29,19 +30,21 @@ class Earns(Base):
     TravelScore = Column(Integer)
 
 class Group(Base):
-    __tablename__ = "Group" # 'Group' is a reserved keyword in SQL
+    __tablename__ = "Group" 
 
     GroupID = Column(Integer, primary_key=True, index=True)
     GroupName = Column(String(255))
     MemberCount = Column(Integer)
     GroupAdminID = Column(Integer, ForeignKey("User.ID"))
 
+# Kept only ONE definition of GroupMember
 class GroupMember(Base):
     __tablename__ = "GroupMember"
 
     UserID = Column(Integer, ForeignKey("User.ID"), primary_key=True)
     GroupID = Column(Integer, ForeignKey("Group.GroupID"), primary_key=True)
-    Paid_amount = Column(Float)
+    Paid_amount = Column(Float, default=0.0)
+    Role = Column(Enum('Admin', 'Member', name='group_role_enum'), default='Member')
 
 class TravelRecord(Base):
     __tablename__ = "TravelRecord"
@@ -50,7 +53,6 @@ class TravelRecord(Base):
     Description = Column(String(255))
     TimeStamp = Column(DateTime, server_default=text('CURRENT_TIMESTAMP'))
     UserID = Column(Integer, ForeignKey("User.ID"))
-    # ADD THIS LINE:
     DestinationID = Column(Integer, ForeignKey("Destination.DestinationID"))
 
 class Destination(Base):
@@ -65,9 +67,9 @@ class Trip(Base):
 
     TripID = Column(Integer, primary_key=True, index=True)
     Status = Column(String(50))
-    Arival = Column(String(100)) # Mapping from 'Arival' in schema
+    Arival = Column(String(100)) 
     Estimated_cost = Column(Float)
-    Total_expences = Column(Float) # Mapping from 'Total_expences' in schema
+    Total_expences = Column(Float) 
     RecordID = Column(Integer, ForeignKey("TravelRecord.RecordID"))
     GroupID = Column(Integer, ForeignKey("Group.GroupID"))
 
@@ -78,7 +80,21 @@ class WishdFor(Base):
     DestinationID = Column(Integer, ForeignKey("Destination.DestinationID"), primary_key=True)
 
 class AddDrop(Base):
-    __tablename__ = "ADD/DROP" # Handled with backticks by SQLAlchemy internally
+    __tablename__ = "ADD/DROP" 
 
     AdminID = Column(Integer, ForeignKey("User.ID"), primary_key=True)
     TripID = Column(Integer, ForeignKey("TRIP.TripID"), primary_key=True)
+
+class GroupInvitation(Base):
+    __tablename__ = "GroupInvitation"
+
+    InvitationID = Column(Integer, primary_key=True, autoincrement=True, index=True)
+    GroupID = Column(Integer, ForeignKey("Group.GroupID"), nullable=False)
+    SenderID = Column(Integer, ForeignKey("User.ID"), nullable=False)
+    ReceiverID = Column(Integer, ForeignKey("User.ID"), nullable=False)
+    Status = Column(
+        Enum('Pending', 'Accepted', 'Declined', name='invitation_status'), 
+        default='Pending',
+        nullable=False
+    )
+    CreatedAt = Column(DateTime, server_default=func.now())

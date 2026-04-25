@@ -8,7 +8,9 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from fastapi import Form
 from app.database import SessionLocal
 from app.models import User
 
@@ -26,7 +28,8 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # IMPORTANT UPDATE: auto_error=False prevents FastAPI from instantly failing if the header is missing
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token", auto_error=False)
-
+templates = Jinja2Templates(directory="app/templates")
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 # Database session dependency.
 def get_db():
     db = SessionLocal()
@@ -177,3 +180,42 @@ def login_to_access_token(
             "is_admin": user.ISAdmin,
         },
     }
+
+
+@router.get("/login", response_class=HTMLResponse, include_in_schema=False)
+def get_login_page(request: Request):
+    return templates.TemplateResponse(request=request, name="login.html")
+
+@router.post("/login", response_class=HTMLResponse, include_in_schema=False)
+def post_login(
+    request: Request, username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)
+):
+    user = authenticate_user(db, username, password)
+    if not user:
+        return templates.TemplateResponse(request=request, name="login.html", context={"error": "Invalid username or password"})
+
+    access_token = create_access_token(
+        username=user.Username, is_admin=user.ISAdmin, user_id=user.ID, expires_delta=timedelta(minutes=30)
+    )
+    response = RedirectResponse(url="/", status_code=status.HTTP_302_FOUND)
+    response.set_cookie(key="access_token", value=f"Bearer {access_token}", httponly=True, max_age=1800, samesite="lax")
+    return response
+
+@router.get("/register", response_class=HTMLResponse, include_in_schema=False)
+def get_register_page(request: Request):
+    return templates.TemplateResponse(request=request, name="register.html")
+
+@router.post("/register", response_class=HTMLResponse, include_in_schema=False)
+def post_register(
+    request: Request, email: str = Form(...), username: str = Form(...), password: str = Form(...),
+    phone_number: str = Form(...), gender: str = Form(...), db: Session = Depends(get_db)
+):
+    existing_user = db.query(User).filter((User.Email == email) | (User.Username == username)).first()
+    if existing_user:
+        return templates.TemplateResponse(request=request, name="register.html", context={"error": "User exists."})
+
+    hashed_pw = pwd_context.hash(password[:72])
+    new_user = User(Email=email, Username=username, Gender=gender, PhoneNumber=phone_number, hashed_password=hashed_pw, ISAdmin=0)
+    db.add(new_user)
+    db.commit()
+    return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)

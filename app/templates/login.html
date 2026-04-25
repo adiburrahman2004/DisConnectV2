@@ -37,7 +37,7 @@
 
       <div class="divider"><span>or login with id</span></div>
 
-      <form action="/login" method="POST">
+      <form action="/auth/login" method="POST">
         
         {% if error %}
           <p class="error-text">{{ error }}</p>
@@ -58,7 +58,7 @@
 
       <p class="form-footer">
         New to the journey?
-        <a href="/register">Create Account</a>
+        <a href="/auth/register">Create Account</a>
       </p>
 
     </div>

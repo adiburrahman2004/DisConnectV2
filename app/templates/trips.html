@@ -8,12 +8,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
       --sky: #7dd3ed;
       --sky-light: #b8e6f7;
       --sky-dark: #4ab0d8;
+      --sky-btn: #3ab5c8;        /* ← was missing, caused invisible buttons */
       --teal-header: #3ab5c8;
       --white: #ffffff;
       --surface: #eef7fb;
@@ -24,7 +25,6 @@
       --accent: #3ab5c8;
       --green: #4caf50;
       --sidebar-w: 195px;
-      --right-w: 300px;
     }
 
     body {
@@ -41,30 +41,27 @@
       background: var(--sky);
       display: flex;
       flex-direction: column;
-      padding: 1.5rem 1rem 1.5rem 1rem;
+      padding: 1.5rem 1rem;
       height: 100vh;
       position: sticky;
       top: 0;
       flex-shrink: 0;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 2.5rem;
-    }
+    .brand { margin-bottom: 2rem; }
 
     .brand img {
-      width: 175px;
+      width: 100%;
+      max-width: 160px;
       height: auto;
       object-fit: contain;
+      display: block;
     }
 
     .nav-menu {
       display: flex;
       flex-direction: column;
-      gap: 0.25rem;
+      gap: 0.15rem;
       flex: 1;
     }
 
@@ -101,40 +98,35 @@
       border-radius: 2px;
     }
 
-    .nav-icon {
-      width: 20px;
-      height: 20px;
-      opacity: 0.8;
-      flex-shrink: 0;
-    }
+    .nav-icon { width: 20px; height: 20px; opacity: 0.8; flex-shrink: 0; }
 
     .btn-new-trip {
       background: var(--sky-dark);
       color: var(--white);
       border: none;
-      border-radius: 12px;
-      padding: 0.8rem 1rem;
+      border-radius: 20px;
+      padding: 0.85rem 1rem;
       font-family: 'DM Sans', sans-serif;
       font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
       width: 100%;
-      transition: background 0.2s, transform 0.15s;
       margin-top: 1.5rem;
+      transition: background 0.2s, transform 0.15s;
     }
     .btn-new-trip:hover { background: #2d9dbf; transform: translateY(-1px); }
 
     /* ── MAIN CONTENT ── */
     .main-content {
       flex: 1;
-      padding: 2rem 2rem;
+      padding: 2rem;
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
       overflow-y: auto;
     }
 
-    /* ── SECTION CARDS (blue header boxes) ── */
+    /* ── SECTION CARDS ── */
     .section-card {
       background: var(--card-bg);
       border-radius: 16px;
@@ -154,22 +146,28 @@
       letter-spacing: 0.01em;
     }
 
-    /* ── TABLE SHARED STYLES ── */
+    /* ── TABLE ── */
     .trips-table {
       width: 100%;
       border-collapse: collapse;
       background: var(--white);
+      table-layout: fixed;      /* ← prevents columns from collapsing */
     }
 
     .trips-table thead tr th {
       text-align: left;
       font-size: 0.85rem;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--text-muted);
       padding: 0.85rem 1.5rem;
       border-bottom: 1px solid var(--border);
       background: var(--white);
     }
+
+    /* Give the Action column a fixed width so buttons never get squeezed */
+    .trips-table thead tr th:first-child  { width: 35%; }
+    .trips-table thead tr th:nth-child(2) { width: 35%; }
+    .trips-table thead tr th:last-child   { width: 30%; text-align: center; }
 
     .trips-table tbody tr td {
       padding: 1rem 1.5rem;
@@ -178,53 +176,76 @@
       font-size: 0.95rem;
     }
 
+    .trips-table tbody tr td:last-child { text-align: center; }
     .trips-table tbody tr:last-child td { border-bottom: none; }
-
     .trips-table tbody tr:hover { background: #f2fafd; }
 
-    .dest-name { font-weight: 700; font-size: 1rem; }
-    .trip-dates { color: var(--text-dark); font-size: 0.9rem; }
-    .trip-sub   { color: var(--text-muted); font-size: 0.8rem; margin-top: 2px; }
-
-    .budget-amount { font-weight: 700; font-size: 1rem; }
-    .active-label  { color: var(--green); font-size: 0.82rem; font-weight: 600; margin-top: 2px; }
+    .dest-name       { font-weight: 700; font-size: 1rem; }
+    .trip-dates      { color: var(--text-dark); font-size: 0.9rem; }
+    .trip-sub        { color: var(--text-muted); font-size: 0.8rem; margin-top: 2px; }
+    .active-label    { color: var(--green); font-size: 0.82rem; font-weight: 600; margin-top: 2px; }
     .completed-label { color: var(--text-muted); font-size: 0.9rem; }
+    .admin-only      { color: var(--text-muted); font-size: 0.82rem; font-style: italic; }
+    .empty-state     { text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.9rem; }
 
-    /* End Journey button */
+    /* ── BUTTONS ── */
     .btn-end {
       background: var(--sky-btn);
       color: var(--white);
       border: none;
       border-radius: 8px;
-      padding: 0.6rem 1.4rem;
-      font-family: 'DM Sans', sans-serif;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.2s, transform 0.15s;
-    }
-    .btn-end:hover { background: #1e9bbf; transform: translateY(-1px); }
-
-    /* Start Journey button */
-    .btn-start {
-      background: var(--sky-btn);
-      color: var(--white);
-      border: none;
-      border-radius: 20px;
-      padding: 0.6rem 1.2rem;
+      padding: 0.55rem 1.25rem;
       font-family: 'DM Sans', sans-serif;
       font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      display: inline-block;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn-end:hover { background: #1e9bbf; transform: translateY(-1px); }
+
+    .btn-start {
+      background: var(--sky-btn);
+      color: var(--white);
+      border: none;
+      border-radius: 20px;
+      padding: 0.55rem 1.1rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-block;
       transition: background 0.2s, transform 0.15s;
       text-align: center;
-      line-height: 1.3;
     }
     .btn-start:hover { background: #1e9bbf; transform: translateY(-1px); }
 
-    /* ── BOTTOM GRID (Upcoming + Ended side by side) ── */
+    .btn-secondary {
+      background: var(--text-muted);
+      color: var(--white);
+      border: none;
+      border-radius: 20px;
+      padding: 0.55rem 1.1rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-block;
+      transition: background 0.2s, transform 0.15s;
+    }
+    .btn-secondary:hover { background: #4a7080; transform: translateY(-1px); }
+
+    .action-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* ── BOTTOM GRID ── */
     .bottom-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -243,7 +264,8 @@
     <nav class="nav-menu">
       <a href="/" class="nav-item">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/>
+          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/>
+          <polyline points="9 21 9 12 15 12 15 21"/>
         </svg>
         Home
       </a>
@@ -255,7 +277,10 @@
       </a>
       <a href="#" class="nav-item">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
         </svg>
         Groups
       </a>
@@ -270,31 +295,35 @@
       </a>
       <a href="#" class="nav-item">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+          <circle cx="12" cy="10" r="3"/>
         </svg>
         Destinations
       </a>
       <a href="#" class="nav-item">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="18 20 18 10"/><polyline points="12 20 12 4"/><polyline points="6 20 6 14"/>
+          <polyline points="18 20 18 10"/>
+          <polyline points="12 20 12 4"/>
+          <polyline points="6 20 6 14"/>
         </svg>
         Leaderboard
       </a>
       <a href="#" class="nav-item">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
         </svg>
         Profile
       </a>
     </nav>
 
-    <button class="btn-new-trip">Start New Trip</button>
+    <button class="btn-new-trip" onclick="window.location.href='/new-trip'">Start New Trip</button>
   </aside>
 
   <!-- ── MAIN CONTENT ── -->
   <main class="main-content">
 
-    <!-- ── ONGOING TRIP ── -->
+    <!-- ONGOING TRIP -->
     <div class="section-card">
       <div class="section-card-header">
         <h2>Ongoing Trip</h2>
@@ -304,40 +333,37 @@
           <tr>
             <th>Destination</th>
             <th>Dates</th>
-            <th>Budget/Status</th>
-            <th></th>
+            <th>Action</th>
           </tr>
         </thead>
         <tbody>
           {% for trip in trips if trip.Status == 'Ongoing' %}
           <tr>
             <td><div class="dest-name">{{ trip.GroupName }}</div></td>
-            <td><div class="trip-dates">Arriving: {{ trip.Arival }}</div></td>
             <td>
-              <div class="budget-amount">${{ trip.Estimated_cost }}</div>
-              <div class="active-label">(Active Now)</div>
+              <div class="trip-dates">Arriving: {{ trip.Arival }}</div>
             </td>
             <td>
               {% if trip.GroupAdminID == current_user_id %}
-              <button class="btn-end" onclick="endTrip({{ trip.TripID }})">End Journey</button>
+                <button class="btn-end" onclick="endTrip({{ trip.TripID }})">End Trip</button>
               {% else %}
-              <div class="trip-sub">Admin Only</div>
+                <div class="admin-only">Admin Only</div>
               {% endif %}
             </td>
           </tr>
           {% else %}
           <tr>
-            <td colspan="4" style="text-align: center; padding: 2rem;"><div class="trip-dates">No active trips right now. Go start one!</div></td>
+            <td colspan="3" class="empty-state">No active trips right now. Go start one!</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
 
-    <!-- ── BOTTOM GRID ── -->
+    <!-- BOTTOM GRID -->
     <div class="bottom-grid">
 
-      <!-- Upcoming Trips -->
+      <!-- UPCOMING TRIPS -->
       <div class="section-card">
         <div class="section-card-header">
           <h2>Upcoming Trips</h2>
@@ -347,46 +373,44 @@
             <tr>
               <th>Destination</th>
               <th>Dates</th>
-              <th>Budget/Status</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
-            {% for trip in trips if trip.Status == 'Planned' %}
+            {% for trip in trips if trip.Status in ['Planned', 'Pending'] %}
             <tr>
-              <td><div class="dest-name">{{ trip.GroupName }}</div></td>
+              <td>
+                <div class="dest-name">{{ trip.GroupName }}</div>
+              </td>
               <td>
                 <div class="trip-dates">{{ trip.Arival }}</div>
-                <div class="trip-sub">Planned</div>
+                <div class="trip-sub">{{ trip.Status }}</div>
               </td>
-              <td style="display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start;">
-                
+              <td>
                 {% if trip.RecordType == 'Wishlist' %}
-                  <div class="trip-sub">Unplanned</div>
-                  <button class="btn-start" style="background-color: #6b8fa0;" onclick="window.location.href='/wishlist-page'">
-                    Find Match<br>or Go Solo
-                  </button>
-                  
+                  <div class="action-group">
+                    <button class="btn-start" onclick="window.location.href='/wishlist-page'">Find Match</button>
+                    <button class="btn-secondary" onclick="goSolo({{ trip.DestinationID }})">Go Solo</button>
+                  </div>
                 {% else %}
-                  <div class="budget-amount">${{ trip.Estimated_cost }}</div>
                   {% if trip.GroupAdminID == current_user_id %}
-                    <button class="btn-start" onclick="startTrip({{ trip.TripID }})">Start<br>Journey</button>
+                    <button class="btn-start" onclick="startTrip({{ trip.TripID }})">Start Trip</button>
                   {% else %}
-                    <div class="trip-sub">Waiting for Admin</div>
+                    <div class="admin-only">Waiting for Admin</div>
                   {% endif %}
-                  
                 {% endif %}
               </td>
             </tr>
             {% else %}
             <tr>
-              <td colspan="3" style="text-align: center; padding: 2rem;"><div class="trip-dates">No upcoming trips. Add some to your wishlist!</div></td>
+              <td colspan="3" class="empty-state">No upcoming plans yet.</td>
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
 
-      <!-- Ended Trips -->
+      <!-- ENDED TRIPS -->
       <div class="section-card">
         <div class="section-card-header">
           <h2>Ended Trips</h2>
@@ -396,7 +420,7 @@
             <tr>
               <th>Destination</th>
               <th>Dates</th>
-              <th>Budget/Status</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -408,7 +432,7 @@
             </tr>
             {% else %}
             <tr>
-              <td colspan="3" style="text-align: center; padding: 2rem;"><div class="trip-dates">No completed trips yet.</div></td>
+              <td colspan="3" class="empty-state">No completed trips yet.</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -418,11 +442,11 @@
     </div><!-- end bottom-grid -->
 
   </main>
-<script>
+
+  <script>
     async function startTrip(tripId) {
-      if(confirm("Are you ready to start this journey? It will be moved to Active!")) {
+      if (confirm("Are you ready to start this journey? It will be moved to Active!")) {
         const response = await fetch(`/trips/${tripId}/start`, { method: 'POST' });
-        
         if (response.ok) {
           alert("Journey Started! Have a safe flight.");
           window.location.reload();
@@ -434,9 +458,8 @@
     }
 
     async function endTrip(tripId) {
-      if(confirm("Are you sure you want to end this trip? Your group will receive their +1 Travel Score!")) {
+      if (confirm("Are you sure you want to end this trip? Your group will receive their +1 Travel Score!")) {
         const response = await fetch(`/trips/${tripId}/complete`, { method: 'POST' });
-        
         if (response.ok) {
           alert("Welcome home! Points have been awarded.");
           window.location.reload();
@@ -446,6 +469,20 @@
         }
       }
     }
+
+    async function goSolo(destinationId) {
+      if (confirm("Are you sure you want to go solo? This will instantly start an Ongoing Trip!")) {
+        const response = await fetch(`/trips/go-solo/${destinationId}`, { method: 'POST' });
+        if (response.ok) {
+          alert("Solo Journey Started! Have a safe flight.");
+          window.location.reload();
+        } else {
+          const data = await response.json();
+          alert("Error: " + data.detail);
+        }
+      }
+    }
   </script>
+
 </body>
 </html>
