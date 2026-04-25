@@ -91,19 +91,20 @@ def complete_trip(trip_id: int, user: dict = Depends(get_current_user), db: Sess
         group_id = group_info['GroupID']
         admin_id = group_info['GroupAdminID']
 
-        # 3. Add +1 TravelScore to the Group Admin in the Earns table (using column 'ID')
+        # 3. Reward the Admin using UPSERT (Insert or Update)
+        # We use BadgeID 101 as a default 'Starter' badge
         db.execute(text("""
-            UPDATE Earns 
-            SET TravelScore = COALESCE(TravelScore, 0) + 1 
-            WHERE ID = :admin_id
+            INSERT INTO Earns (ID, BadgeID, TravelScore) 
+            VALUES (:admin_id, 101, 1) 
+            ON DUPLICATE KEY UPDATE TravelScore = TravelScore + 1
         """), {"admin_id": admin_id})
         
-        # 4. Add +1 TravelScore to all Group Members (using column 'ID')
+        # 4. Reward all Group Members using UPSERT
         db.execute(text("""
-            UPDATE Earns 
-            SET TravelScore = COALESCE(TravelScore, 0) + 1 
-            WHERE ID IN (SELECT UserID FROM GroupMember WHERE GroupID = :group_id)
+            INSERT INTO Earns (ID, BadgeID, TravelScore)
+            SELECT UserID, 101, 1 FROM GroupMember WHERE GroupID = :group_id
+            ON DUPLICATE KEY UPDATE TravelScore = TravelScore + 1
         """), {"group_id": group_id})
         
     db.commit()
-    return {"message": "Trip completed! Travel Scores have been updated."}
+    return {"message": "Trip completed! Your Travel Score has been updated."}
