@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disconnect – Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Caveat:wght@700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sky: #7dd3ed;
+      --sky-light: #b8e6f7;
+      --sky-dark: #4ab0d8;
+      --teal-header: #3ab5c8;
+      --white: #ffffff;
+      --surface: #eef7fb;
+      --card-bg: #f4fafd;
+      --border: #d6eef7;
+      --text-dark: #1a2a30;
+      --text-muted: #6b8fa0;
+      --accent: #3ab5c8;
+      --green: #4caf50;
+      --sidebar-w: 195px;
+      --right-w: 300px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--surface);
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ── LEFT SIDEBAR ── */
+    .sidebar-left {
+      width: var(--sidebar-w);
+      background: var(--sky);
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1rem 1.5rem 1rem;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .brand img {
+      width: 175px;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--text-dark);
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+      position: relative;
+    }
+
+    .nav-item:hover { background: rgba(255,255,255,0.35); }
+
+    .nav-item.active {
+      background: rgba(255,255,255,0.5);
+      font-weight: 600;
+    }
+
+    .nav-item.active::after {
+      content: '';
+      position: absolute;
+      right: -1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 60%;
+      background: var(--text-dark);
+      border-radius: 2px;
+    }
+
+    .nav-icon {
+      width: 20px;
+      height: 20px;
+      opacity: 0.8;
+      flex-shrink: 0;
+    }
+
+    .btn-new-trip {
+      background: var(--sky-dark);
+      color: var(--white);
+      border: none;
+      border-radius: 12px;
+      padding: 0.8rem 1rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s, transform 0.15s;
+      margin-top: 1.5rem;
+    }
+    .btn-new-trip:hover { background: #2d9dbf; transform: translateY(-1px); }
+
+    /* ── MAIN FEED ── */
+    .main-feed {
+      flex: 1;
+      padding: 1.75rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-width: 0;
+      overflow-y: auto;
+    }
+
+    .feed-header {
+      display: grid;
+      grid-template-columns: 110px 160px 1fr 130px;
+      padding: 0 1.5rem;
+      gap: 1rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .feed-header span {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--teal-header);
+    }
+
+    .travel-card {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 1.1rem 1.5rem;
+      display: grid;
+      grid-template-columns: 110px 160px 1fr 130px;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 2px 12px rgba(58,181,200,0.07);
+      border: 1px solid var(--border);
+      transition: box-shadow 0.2s, transform 0.15s;
+      cursor: pointer;
+    }
+
+    .travel-card:hover {
+      box-shadow: 0 6px 24px rgba(58,181,200,0.14);
+      transform: translateY(-1px);
+    }
+
+    .card-user { font-weight: 600; font-size: 0.95rem; }
+    .card-dest { font-size: 0.95rem; color: var(--text-dark); }
+    .card-desc { font-size: 0.9rem; color: var(--text-dark); line-height: 1.45; }
+    .card-time { font-size: 0.85rem; color: var(--text-muted); }
+
+    /* ── RIGHT SIDEBAR ── */
+    .sidebar-right {
+      width: var(--right-w);
+      padding: 1.75rem 1.25rem 1.75rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      flex-shrink: 0;
+      overflow-y: auto;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.85rem;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .see-all {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+    }
+    .see-all:hover { color: var(--accent); }
+
+    /* Trending Table Row Styles */
+    .trending-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    
+    .trend-row {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: box-shadow 0.2s, transform 0.15s;
+    }
+    
+    .trend-row:hover {
+      box-shadow: 0 4px 16px rgba(58,181,200,0.1);
+      transform: translateY(-1px);
+    }
+
+    .trend-info { display: flex; flex-direction: column; gap: 2px; }
+    .trend-name { font-weight: 700; font-size: 0.95rem; color: var(--text-dark); }
+    .trend-region { font-size: 0.75rem; color: var(--text-muted); }
+
+    .trend-stats {
+      background: var(--surface);
+      color: var(--teal-header);
+      padding: 0.4rem 0.7rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+    }
+    .trend-stats-label { font-size: 0.55rem; color: var(--text-muted); text-transform: uppercase; margin-top: 3px; letter-spacing: 0.05em; }
+
+    /* On Tour */
+    .tour-list { display: flex; flex-direction: column; gap: 0.85rem; }
+
+    .tour-item {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      background: var(--white);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      object-fit: cover;
+      background: var(--sky-light);
+    }
+
+    .tour-info { flex: 1; min-width: 0; }
+    .tour-name { font-weight: 600; font-size: 0.9rem; }
+    .tour-loc { font-size: 0.78rem; color: var(--text-muted); margin-top: 1px; }
+
+    .tour-arrow {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--sky-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-size: 0.8rem;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .tour-arrow:hover { background: var(--sky); }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--green);
+    }
+
+    .live-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.3); }
+    }
+
+    .offline-badge { font-size: 0.72rem; color: var(--text-muted); }
+
+    .footer-links { font-size: 0.72rem; color: var(--text-muted); line-height: 1.8; }
+    .footer-links a { color: var(--text-muted); text-decoration: none; margin-right: 0.5rem; }
+    .footer-links a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar-left">
+    <div class="brand">
+      <img src="/static/2Logo.png" alt="Disconnect Logo">
+    </div>
+
+    <nav class="nav-menu">
+      <a href="/" class="nav-item active">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/>
+        </svg>
+        Home
+      </a>
+      <a href="#" class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+        Wishlist
+      </a>
+      <a href="#" class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        Groups
+      </a>
+      <a href="#" class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+        Destinations
+      </a>
+      <a href="#" class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="18 20 18 10"/><polyline points="12 20 12 4"/><polyline points="6 20 6 14"/>
+        </svg>
+        Leaderboard
+      </a>
+      <a href="#" class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+        </svg>
+        Profile
+      </a>
+    </nav>
+
+    <button class="btn-new-trip">Start New Trip</button>
+  </aside>
+
+  <main class="main-feed">
+    <div class="feed-header">
+      <span>User</span>
+      <span>Destination</span>
+      <span>Description</span>
+      <span>Timestamp</span>
+    </div>
+
+    {% for record in records %}
+    <div class="travel-card">
+      <span class="card-user">{{ record.Username }}</span>
+      <span class="card-dest">{{ record.DestinationName }}</span>
+      <span class="card-desc">{{ record.Description }}</span>
+      <span class="card-time">{{ record.TimeStamp }}</span>
+    </div>
+    {% else %}
+    <div class="travel-card" style="grid-template-columns: 1fr; text-align: center;">
+      <span class="card-desc">No travel records found yet. Be the first to start a journey!</span>
+    </div>
+    {% endfor %}
+  </main>
+
+  <aside class="sidebar-right">
+
+    <div>
+      <div class="section-header">
+        <span class="section-title">Trending</span>
+        <a href="#" class="see-all">See All</a>
+      </div>
+
+      <div class="trending-list">
+        {% for dest in trending_destinations %}
+        <div class="trend-row">
+          <div class="trend-info">
+            <span class="trend-name">{{ dest.Name }}</span>
+            <span class="trend-region">{{ dest.Region }}</span>
+          </div>
+          <div class="trend-stats">
+            {{ dest.wish_count }}
+            <span class="trend-stats-label">Wishes</span>
+          </div>
+        </div>
+        {% else %}
+        <div class="trend-row">
+          <span class="trend-name" style="color: var(--text-muted);">No trending data yet.</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <div class="section-header">
+        <span class="section-title">On Tour</span>
+        <span class="live-badge"><span class="live-dot"></span> LIVE NOW</span>
+      </div>
+
+      <div class="tour-list">
+        {% for tour in on_tour %}
+        <div class="tour-item">
+          <img class="avatar" src="https://ui-avatars.com/api/?name={{ tour.Username }}&background=random&color=fff&bold=true" alt="{{ tour.Username }}">
+          
+          <div class="tour-info">
+            <div class="tour-name">{{ tour.Username }}</div>
+            <div class="tour-loc">Exploring {{ tour.DestinationName }}</div>
+          </div>
+          
+          <div class="tour-arrow">›</div>
+        </div>
+        
+        {% else %}
+        <div class="tour-item" style="background: transparent; border: none; box-shadow: none;">
+          <div class="tour-info">
+            <div class="tour-loc" style="color: var(--text-muted);">No travelers currently on tour.</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="footer-links">
+      © 2024 DISCONNECT MEDIA<br>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Careers</a>
+    </div>
+
+  </aside>
+
+</body>
+</html>

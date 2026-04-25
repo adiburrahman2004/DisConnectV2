@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -24,7 +24,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 # Password hashing helper.
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token")
+# IMPORTANT UPDATE: auto_error=False prevents FastAPI from instantly failing if the header is missing
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/token", auto_error=False)
 
 # Database session dependency.
 def get_db():
@@ -72,7 +73,11 @@ def authenticate_user(db: Session, username: str, password: str):
     return user
 
 # Create a JWT access token for the authenticated user.
-def create_access_token(username: str, is_admin: int, user_id: int, expires_delta: timedelta) -> str:
+def create_access_token(username: str, is_admin: int, user_id: int, expires_delta: timedelta = None) -> str:
+    # Set a default expiration if none is provided
+    if expires_delta is None:
+        expires_delta = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        
     payload = {
         "sub": username,
         "id": user_id,
@@ -82,7 +87,23 @@ def create_access_token(username: str, is_admin: int, user_id: int, expires_delt
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 # Decode the JWT and return the current user payload.
-def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
+def get_current_user(request: Request, token: str = Depends(oauth2_scheme)):
+    # 1. Check if token was provided in the header. If not, check cookies.
+    if not token:
+        cookie_token = request.cookies.get("access_token")
+        if cookie_token:
+            # We strip the "Bearer " prefix that we set in main.py
+            token = cookie_token.replace("Bearer ", "").strip()
+            
+    # 2. If STILL no token, reject the request
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated. Please log in.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # 3. Decode the token
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get("sub")
