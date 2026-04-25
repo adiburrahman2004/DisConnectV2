@@ -15,6 +15,7 @@ from app.models import User
 from app.router import auth, badges, destinations, groups, leaderboard, travel_records, trips, users, wishlist
 # Ensure these match your auth.py logic
 from app.router.auth import authenticate_user, create_access_token, get_db
+from app.router.auth import get_current_user
 
 load_dotenv()
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -201,3 +202,70 @@ def create_default_admin():
             db.commit()
     finally:
         db.close()
+@app.get("/wishlist-page", response_class=HTMLResponse)
+def get_wishlist_page(
+    request: Request, 
+    user: dict = Depends(get_current_user), 
+    db: Session = Depends(get_db)
+):
+    # 1. Fetch ALL destinations and check if the logged-in user has them in their wishlist
+    dest_query = text("""
+        SELECT d.DestinationID, d.Name, d.Region,
+               CASE WHEN w.UserID IS NOT NULL THEN 1 ELSE 0 END AS is_wished
+        FROM Destination d
+        LEFT JOIN WishdFor w ON d.DestinationID = w.DestinationID AND w.UserID = :user_id
+    """)
+    all_destinations = [dict(row) for row in db.execute(dest_query, {"user_id": user["id"]}).mappings().all()]
+
+    # 2. Fetch Matches (Using the exact logic from your wishlist.py API)
+    match_query = text("""
+        SELECT 
+            d.DestinationID, d.Name AS DestinationName, 
+            COUNT(w2.UserID) AS TotalOtherUsers,
+            GROUP_CONCAT(u.Username) AS MatchedUsernames,
+            GROUP_CONCAT(u.ID) AS MatchedUserIDs
+        FROM WishdFor w1
+        JOIN Destination d ON w1.DestinationID = d.DestinationID
+        JOIN WishdFor w2 ON w1.DestinationID = w2.DestinationID AND w1.UserID != w2.UserID
+        JOIN User u ON w2.UserID = u.ID
+        WHERE w1.UserID = :user_id
+        GROUP BY d.DestinationID, d.Name
+    """)
+    match_rows = db.execute(match_query, {"user_id": user["id"]}).mappings().all()
+    
+    matches = []
+    for row in match_rows:
+        usernames = row["MatchedUsernames"].split(",") if row["MatchedUsernames"] else []
+        matches.append({
+            "DestinationID": row["DestinationID"],
+            "DestinationName": row["DestinationName"],
+            "MatchedCount": row["TotalOtherUsers"],
+            "MatchedUsers": [{"Username": uname} for uname in usernames]
+        })
+
+    # 3. Sidebar: Fetch Trending & On Tour
+    trending_query = text("""
+        SELECT d.DestinationID, d.Name, d.Region, COUNT(w.UserID) AS wish_count 
+        FROM Destination d LEFT JOIN WishdFor w ON d.DestinationID = w.DestinationID 
+        GROUP BY d.DestinationID, d.Name, d.Region ORDER BY wish_count DESC, d.Name LIMIT 5
+    """)
+    trending_dests = [dict(row) for row in db.execute(trending_query).mappings().all()]
+
+    on_tour_query = text("""
+        SELECT u.Username, d.Name AS DestinationName FROM TravelRecord tr
+        JOIN User u ON tr.UserID = u.ID JOIN Destination d ON tr.DestinationID = d.DestinationID
+        WHERE tr.RecordID IN (SELECT MAX(RecordID) FROM TravelRecord GROUP BY UserID)
+        ORDER BY tr.TimeStamp DESC LIMIT 4
+    """)
+    on_tour_users = [dict(row) for row in db.execute(on_tour_query).mappings().all()]
+
+    return templates.TemplateResponse(
+        request=request, 
+        name="wishlist.html", 
+        context={
+            "destinations": all_destinations,
+            "matches": matches,
+            "trending_destinations": trending_dests,
+            "on_tour": on_tour_users
+        }
+    )
