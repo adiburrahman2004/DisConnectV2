@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from typing import Annotated
 from datetime import timedelta
 from sqlalchemy import text
+
 # Internal imports
 import app.models as models
 from app.database import engine, SessionLocal
@@ -36,13 +37,13 @@ app.include_router(trips.router)
 app.include_router(badges.router)
 app.include_router(leaderboard.router)
 
-# --- FIX 1: Dependency Definition ---
-# Use the Annotated type directly in the function arguments later
+# Dependency Definition
 DbSession = Annotated[Session, Depends(get_db)]
 
 @app.get("/login", response_class=HTMLResponse, include_in_schema=False)
 def get_login_page(request: Request):
     return templates.TemplateResponse(request=request, name="login.html")
+
 @app.post("/login", response_class=HTMLResponse, include_in_schema=False)
 def post_login(
     request: Request, 
@@ -53,7 +54,6 @@ def post_login(
     user = authenticate_user(db, username, password)
     
     if not user:
-        # Pass request, name, AND the extra context explicitly
         return templates.TemplateResponse(
             request=request, 
             name="login.html", 
@@ -77,9 +77,11 @@ def post_login(
     )
     
     return response
+
 @app.get("/register", response_class=HTMLResponse, include_in_schema=False)
 def get_register_page(request: Request):
     return templates.TemplateResponse(request=request, name="register.html")
+
 @app.post("/register", response_class=HTMLResponse, include_in_schema=False)
 def post_register(
     request: Request,
@@ -96,7 +98,6 @@ def post_register(
     ).first()
     
     if existing_user:
-        # Re-render the form and pass an error message
         return templates.TemplateResponse(
             request=request,
             name="register.html",
@@ -155,7 +156,6 @@ def home(request: Request, db: Session = Depends(get_db)):
     trending_dests = [dict(row) for row in db.execute(trending_query).mappings().all()]
 
     # 3. Fetch "On Tour" (Most recent unique travelers)
-    # We use MAX(RecordID) to ensure we only get ONE location per user (their latest one)
     on_tour_query = text("""
         SELECT u.Username, d.Name AS DestinationName
         FROM TravelRecord tr
@@ -178,7 +178,7 @@ def home(request: Request, db: Session = Depends(get_db)):
         context={
             "records": recent_records, 
             "trending_destinations": trending_dests,
-            "on_tour": on_tour_users  # <--- New context variable
+            "on_tour": on_tour_users
         }
     )
 
@@ -202,6 +202,7 @@ def create_default_admin():
             db.commit()
     finally:
         db.close()
+
 @app.get("/wishlist-page", response_class=HTMLResponse)
 def get_wishlist_page(
     request: Request, 
@@ -217,7 +218,7 @@ def get_wishlist_page(
     """)
     all_destinations = [dict(row) for row in db.execute(dest_query, {"user_id": user["id"]}).mappings().all()]
 
-    # 2. Fetch Matches (Using the exact logic from your wishlist.py API)
+    # 2. Fetch Matches
     match_query = text("""
         SELECT 
             d.DestinationID, d.Name AS DestinationName, 
@@ -269,3 +270,173 @@ def get_wishlist_page(
             "on_tour": on_tour_users
         }
     )
+
+@app.post("/wishlist/add")
+def add_to_wishlist(
+    destination_id: int, 
+    user: dict = Depends(get_current_user), 
+    db: Session = Depends(get_db)
+):
+    # Check if it already exists to prevent duplicates
+    check_sql = text("SELECT 1 FROM WishdFor WHERE UserID = :uid AND DestinationID = :did")
+    exists = db.execute(check_sql, {"uid": user["id"], "did": destination_id}).first()
+    
+    if not exists:
+        # Add to WishdFor table
+        insert_sql = text("INSERT INTO WishdFor (UserID, DestinationID) VALUES (:uid, :did)")
+        db.execute(insert_sql, {"uid": user["id"], "did": destination_id})
+        db.commit()
+        
+    return {"message": "Added to Wishlist!"}
+
+@app.post("/groups/create") 
+def create_group(
+    group_name: str = Form(...), # <-- Fixed this line!
+    user: dict = Depends(get_current_user), 
+    db: Session = Depends(get_db)
+):
+    # 1. CHECK IF GROUP ALREADY EXISTS
+    check_sql = text("""
+        SELECT GroupID 
+        FROM `Group` 
+        WHERE GroupName = :group_name AND GroupAdminID = :admin_id
+    """)
+    existing_group_id = db.execute(check_sql, {
+        "group_name": group_name, 
+        "admin_id": user["id"]
+    }).scalar()
+    
+    # 2. IF IT EXISTS, STOP AND RETURN IT
+    if existing_group_id:
+        return {
+            "message": "Group already exists!", 
+            "GroupID": existing_group_id
+        }
+        
+    # 3. IF IT DOES NOT EXIST, CREATE IT
+    insert_sql = text("""
+        INSERT INTO `Group` (GroupName, GroupAdminID) 
+        VALUES (:group_name, :admin_id)
+    """)
+    result = db.execute(insert_sql, {
+        "group_name": group_name,
+        "admin_id": user["id"]
+    })
+    new_group_id = result.lastrowid 
+    
+    # Don't forget to add the admin to the GroupMember table too!
+    insert_member_sql = text("""
+        INSERT INTO GroupMember (GroupID, UserID) 
+        VALUES (:group_id, :admin_id)
+    """)
+    db.execute(insert_member_sql, {
+        "group_id": new_group_id, 
+        "admin_id": user["id"]
+    })
+    
+    db.commit()
+    
+    return {"message": "New group created successfully!", "GroupID": new_group_id}
+
+@app.get("/trips-page", response_class=HTMLResponse)
+def get_trips_page(
+    request: Request, 
+    user: dict = Depends(get_current_user), 
+    db: Session = Depends(get_db)
+):
+    # This SQL combines actual Trips AND Wishlist items into one list!
+    sql = text("""
+        SELECT DISTINCT 
+            t.TripID, 
+            t.Status, 
+            CAST(t.Arival AS CHAR) AS Arival, 
+            t.Estimated_cost, 
+            t.GroupID, 
+            g.GroupName, 
+            g.GroupAdminID,
+            'RealTrip' AS RecordType
+        FROM TRIP t
+        JOIN `Group` g ON t.GroupID = g.GroupID
+        LEFT JOIN GroupMember gm ON g.GroupID = gm.GroupID
+        WHERE g.GroupAdminID = :user_id OR gm.UserID = :user_id
+        
+        UNION ALL
+        
+        SELECT 
+            0 AS TripID, 
+            'Planned' AS Status, 
+            'Matches Pending...' AS Arival, 
+            0.0 AS Estimated_cost, 
+            0 AS GroupID, 
+            d.Name AS GroupName, 
+            :user_id AS GroupAdminID,
+            'Wishlist' AS RecordType
+        FROM WishdFor w
+        JOIN Destination d ON w.DestinationID = d.DestinationID
+        WHERE w.UserID = :user_id
+    """)
+    
+    trips = [dict(row) for row in db.execute(sql, {"user_id": user["id"]}).mappings().all()]
+
+    return templates.TemplateResponse(
+        request=request, 
+        name="trips.html", 
+        context={
+            "trips": trips,
+            "current_user_id": user["id"]
+        }
+    )
+
+@app.post("/trips/{trip_id}/start")
+def start_trip(
+    trip_id: int, 
+    user: dict = Depends(get_current_user), 
+    db: Session = Depends(get_db)
+):
+    # Update the status to Ongoing
+    sql = text("""
+        UPDATE TRIP 
+        SET Status = 'Ongoing' 
+        WHERE TripID = :trip_id
+    """)
+    
+    db.execute(sql, {"trip_id": trip_id})
+    db.commit()
+    
+    return {"message": "Trip started successfully!"}
+
+@app.post("/trips/{trip_id}/complete")
+def complete_trip(
+    trip_id: int, 
+    user: dict = Depends(get_current_user), 
+    db: Session = Depends(get_db)
+):
+    # 1. Update the trip status to Completed
+    update_trip_sql = text("""
+        UPDATE TRIP 
+        SET Status = 'Completed' 
+        WHERE TripID = :trip_id
+    """)
+    db.execute(update_trip_sql, {"trip_id": trip_id})
+    
+    # 2. Find the GroupID associated with this trip
+    get_group_sql = text("""
+        SELECT GroupID 
+        FROM TRIP 
+        WHERE TripID = :trip_id
+    """)
+    group_id = db.execute(get_group_sql, {"trip_id": trip_id}).scalar()
+    
+    # 3. Add +1 to the group's score
+    if group_id:
+        update_score_sql = text("""
+            UPDATE `Group` 
+            SET TravelScore = TravelScore + 1 
+            WHERE GroupID = :group_id
+        """)
+        db.execute(update_score_sql, {"group_id": group_id})
+        
+    # 4. Save all changes to the database
+    db.commit()
+    
+    return {"message": "Trip completed! +1 Travel Score awarded."}

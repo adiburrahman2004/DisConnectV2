@@ -151,3 +151,113 @@ def check_travel_history(user: user_dependency, db: db_dependency):
         "total_trips_count": len(trip_list),
         "history": trip_list
     }
+@router.post("/{trip_id}/complete", status_code=status.HTTP_200_OK)
+def complete_trip(trip_id: int, user: user_dependency, db: db_dependency):
+    """Marks a trip as Completed and awards +1 TravelScore to all group members."""
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Login required")
+
+    # 1. Get the trip and verify the user is the Group Admin
+    trip_sql = text("""
+        SELECT t.TripID, t.Status, t.GroupID, g.GroupAdminID 
+        FROM TRIP t
+        JOIN `Group` g ON t.GroupID = g.GroupID
+        WHERE t.TripID = :trip_id
+    """)
+    trip = db.execute(trip_sql, {"trip_id": trip_id}).mappings().first()
+
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+
+    # Security check: Only the admin can mark it as complete
+    if trip["GroupAdminID"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Only the Group Admin can mark this trip as completed.")
+
+    # Prevent double-awarding points
+    if trip["Status"] == "Completed":
+        return {"message": "This trip is already completed!"}
+
+    try:
+        # 2. Update the Trip Status to Completed
+        update_trip_sql = text("UPDATE TRIP SET Status = 'Completed' WHERE TripID = :trip_id")
+        db.execute(update_trip_sql, {"trip_id": trip_id})
+
+        # 3. Increase TravelScore by 1 for everyone in the group (Admin + Members)
+        # Using a UNION to easily grab the Admin's ID alongside all GroupMember IDs
+        score_sql = text("""
+            UPDATE Earns 
+            SET TravelScore = TravelScore + 1 
+            WHERE ID IN (
+                SELECT UserID FROM GroupMember WHERE GroupID = :group_id
+                UNION 
+                SELECT GroupAdminID FROM `Group` WHERE GroupID = :group_id
+            )
+        """)
+        db.execute(score_sql, {"group_id": trip["GroupID"]})
+        
+        # Save all changes to the database
+        db.commit()
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
+    return {"message": "Trip marked as Completed! All members received +1 Travel Score."}
+@router.post("/{trip_id}/start", status_code=status.HTTP_200_OK)
+def start_trip(trip_id: int, user: user_dependency, db: db_dependency):
+    """Marks a trip as Ongoing and removes the destination from group members' wishlists."""
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Login required")
+
+    # 1. Get the trip and verify the user is the Group Admin
+    trip_sql = text("""
+        SELECT t.TripID, t.Status, t.GroupID, t.RecordID, g.GroupAdminID 
+        FROM TRIP t
+        JOIN `Group` g ON t.GroupID = g.GroupID
+        WHERE t.TripID = :trip_id
+    """)
+    trip = db.execute(trip_sql, {"trip_id": trip_id}).mappings().first()
+
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+
+    # Security check: Only the admin can start the trip
+    if trip["GroupAdminID"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Only the Group Admin can start this trip.")
+
+    # Prevent restarting if it's already ongoing or completed
+    if trip["Status"] in ["Ongoing", "Completed"]:
+        return {"message": f"This trip is already {trip['Status']}!"}
+
+    try:
+        # 2. Update the Trip Status to Ongoing
+        update_trip_sql = text("UPDATE TRIP SET Status = 'Ongoing' WHERE TripID = :trip_id")
+        db.execute(update_trip_sql, {"trip_id": trip_id})
+
+        # 3. Remove the destination from the wishlist for everyone in the group
+        # We find the DestinationID through the linked TravelRecord
+        if trip["RecordID"]:
+            remove_wishlist_sql = text("""
+                DELETE FROM WishdFor 
+                WHERE DestinationID = (
+                    SELECT DestinationID FROM TravelRecord WHERE RecordID = :record_id
+                )
+                AND UserID IN (
+                    SELECT UserID FROM GroupMember WHERE GroupID = :group_id
+                    UNION 
+                    SELECT GroupAdminID FROM `Group` WHERE GroupID = :group_id
+                )
+            """)
+            db.execute(remove_wishlist_sql, {
+                "record_id": trip["RecordID"], 
+                "group_id": trip["GroupID"]
+            })
+        
+        # Save all changes to the database
+        db.commit()
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
+    return {"message": "Trip has started! Status is now 'Ongoing', and the destination was removed from your wishlists."}
