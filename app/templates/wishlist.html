@@ -262,18 +262,23 @@
         <span class="live-badge"><span class="live-dot"></span> LIVE NOW</span>
       </div>
       <div class="tour-list">
+        {% set ns = namespace(seen=[]) %}
         {% for tour in on_tour %}
-        <div class="tour-item">
-          <img class="avatar-sm" src="https://ui-avatars.com/api/?name={{ tour.Username }}&background=random&color=fff&bold=true" alt="{{ tour.Username }}">
-          <div class="tour-info">
-            <div class="tour-name">{{ tour.Username }}</div>
-            <div class="tour-loc">Exploring {{ tour.DestinationName }}</div>
-          </div>
-          <div class="tour-arrow">›</div>
-        </div>
+          {% if tour.Username not in ns.seen %}
+            {% set ns.seen = ns.seen + [tour.Username] %}
+            <div class="tour-item">
+              <img class="avatar-sm" src="https://ui-avatars.com/api/?name={{ tour.Username }}&background=random&color=fff&bold=true" alt="{{ tour.Username }}">
+              <div class="tour-info">
+                <div class="tour-name">{{ tour.Username }}</div>
+                <div class="tour-loc">Exploring {{ tour.DestinationName }}</div>
+              </div>
+              <div class="tour-arrow">›</div>
+            </div>
+          {% endif %}
         {% endfor %}
       </div>
     </div>
+
   </aside>
 
   <script>

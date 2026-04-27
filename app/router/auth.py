@@ -64,8 +64,10 @@ class TokenResponse(BaseModel):
 
 # Check a plaintext password against the hashed password.
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password[:72], hashed_password)
-
+    return pwd_context.verify(safe_truncate_password(plain_password), hashed_password)
+def safe_truncate_password(password: str) -> str:
+    """Safely truncates passwords to 72 BYTES to prevent bcrypt 5.0+ crashes."""
+    return password.encode('utf-8')[:72].decode('utf-8', 'ignore')
 # Confirm the user exists and the password is correct.
 def authenticate_user(db: Session, username: str, password: str):
     user = db.query(User).filter(User.Username == username).first()
@@ -134,7 +136,7 @@ def create_user(user: CreateUserRequest, db: DbSession):
             detail="User with this email or username already exists",
         )
 
-    hashed_password = pwd_context.hash(user.password[:72])
+    hashed_password = pwd_context.hash(safe_truncate_password(user.password))
     new_user = User(
         Email=user.email,
         Username=user.username,
@@ -214,7 +216,7 @@ def post_register(
     if existing_user:
         return templates.TemplateResponse(request=request, name="register.html", context={"error": "User exists."})
 
-    hashed_pw = pwd_context.hash(password[:72])
+    hashed_pw = pwd_context.hash(safe_truncate_password(password))
     new_user = User(Email=email, Username=username, Gender=gender, PhoneNumber=phone_number, hashed_password=hashed_pw, ISAdmin=0)
     db.add(new_user)
     db.commit()

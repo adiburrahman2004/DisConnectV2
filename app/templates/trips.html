@@ -14,7 +14,7 @@
       --sky: #7dd3ed;
       --sky-light: #b8e6f7;
       --sky-dark: #4ab0d8;
-      --sky-btn: #3ab5c8;        /* ← was missing, caused invisible buttons */
+      --sky-btn: #3ab5c8;
       --teal-header: #3ab5c8;
       --white: #ffffff;
       --surface: #eef7fb;
@@ -151,7 +151,7 @@
       width: 100%;
       border-collapse: collapse;
       background: var(--white);
-      table-layout: fixed;      /* ← prevents columns from collapsing */
+      table-layout: fixed;
     }
 
     .trips-table thead tr th {
@@ -164,7 +164,6 @@
       background: var(--white);
     }
 
-    /* Give the Action column a fixed width so buttons never get squeezed */
     .trips-table thead tr th:first-child  { width: 35%; }
     .trips-table thead tr th:nth-child(2) { width: 35%; }
     .trips-table thead tr th:last-child   { width: 30%; text-align: center; }
@@ -219,6 +218,8 @@
       display: inline-block;
       transition: background 0.2s, transform 0.15s;
       text-align: center;
+      width: 100%;
+      max-width: 140px;
     }
     .btn-start:hover { background: #1e9bbf; transform: translateY(-1px); }
 
@@ -235,6 +236,8 @@
       white-space: nowrap;
       display: inline-block;
       transition: background 0.2s, transform 0.15s;
+      width: 100%;
+      max-width: 140px;
     }
     .btn-secondary:hover { background: #4a7080; transform: translateY(-1px); }
 
@@ -251,11 +254,55 @@
       grid-template-columns: 1fr 1fr;
       gap: 1.5rem;
     }
+
+    /* ── MODAL STYLES (NEW) ── */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: var(--white);
+      padding: 2rem;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 450px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    .modal-content h3 {
+      margin-bottom: 0.5rem;
+      color: var(--text-dark);
+      font-weight: 700;
+    }
+    .modal-content p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+    .modal-content textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+      resize: vertical;
+      min-height: 100px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+    }
   </style>
 </head>
 <body>
 
-  <!-- ── LEFT SIDEBAR ── -->
   <aside class="sidebar-left">
     <div class="brand">
       <img src="/static/2Logo2.png" alt="Disconnect Logo">
@@ -320,10 +367,8 @@
     <button class="btn-new-trip" onclick="window.location.href='/new-trip'">Start New Trip</button>
   </aside>
 
-  <!-- ── MAIN CONTENT ── -->
   <main class="main-content">
 
-    <!-- ONGOING TRIP -->
     <div class="section-card">
       <div class="section-card-header">
         <h2>Ongoing Trip</h2>
@@ -345,7 +390,7 @@
             </td>
             <td>
               {% if trip.GroupAdminID == current_user_id %}
-                <button class="btn-end" onclick="endTrip({{ trip.TripID }})">End Trip</button>
+                <button class="btn-end" onclick="openEndTripModal({{ trip.TripID }}, {{ trip.DestinationID }})">End Trip</button>
               {% else %}
                 <div class="admin-only">Admin Only</div>
               {% endif %}
@@ -360,10 +405,8 @@
       </table>
     </div>
 
-    <!-- BOTTOM GRID -->
     <div class="bottom-grid">
 
-      <!-- UPCOMING TRIPS -->
       <div class="section-card">
         <div class="section-card-header">
           <h2>Upcoming Trips</h2>
@@ -394,7 +437,16 @@
                   </div>
                 {% else %}
                   {% if trip.GroupAdminID == current_user_id %}
-                    <button class="btn-start" onclick="startTrip({{ trip.TripID }})">Start Trip</button>
+                    
+                    {% if trip.MemberCount > 1 %}
+                       <button class="btn-start" onclick="startTrip({{ trip.TripID }})">Start Trip</button>
+                    {% else %}
+                       <div class="action-group">
+                         <button class="btn-start" onclick="startTrip({{ trip.TripID }})">Go Solo</button>
+                         <button class="btn-secondary" onclick="window.location.href='/wishlist-page'">Find Match</button>
+                       </div>
+                    {% endif %}
+
                   {% else %}
                     <div class="admin-only">Waiting for Admin</div>
                   {% endif %}
@@ -410,7 +462,6 @@
         </table>
       </div>
 
-      <!-- ENDED TRIPS -->
       <div class="section-card">
         <div class="section-card-header">
           <h2>Ended Trips</h2>
@@ -439,11 +490,70 @@
         </table>
       </div>
 
-    </div><!-- end bottom-grid -->
+    </div><div id="endTripModal" class="modal-overlay">
+      <div class="modal-content">
+        <h3>Save Your Memory</h3>
+        <p>Your trip is complete! Write a short description or memory to save in your Travel Journal.</p>
+        <textarea id="tripDescription" placeholder="It was an amazing journey..."></textarea>
+        <div class="modal-actions">
+          <button class="btn-secondary" onclick="closeEndTripModal()">Cancel</button>
+          <button class="btn-start" style="width: auto; max-width: none;" onclick="submitEndTrip()">Save & Complete</button>
+        </div>
+      </div>
+    </div>
 
   </main>
 
   <script>
+    // --- MODAL LOGIC ---
+    let activeEndTripId = null;
+    let activeDestinationId = null;
+
+    function openEndTripModal(tripId, destinationId) {
+      activeEndTripId = tripId;
+      activeDestinationId = destinationId;
+      document.getElementById('tripDescription').value = ''; 
+      document.getElementById('endTripModal').style.display = 'flex';
+    }
+
+    function closeEndTripModal() {
+      document.getElementById('endTripModal').style.display = 'none';
+      activeEndTripId = null;
+      activeDestinationId = null;
+    }
+
+    async function submitEndTrip() {
+      const descriptionText = document.getElementById('tripDescription').value;
+      
+      if (!descriptionText.trim()) {
+        alert("Please write a short memory of your trip!");
+        return;
+      }
+
+      const payload = {
+        description: descriptionText,
+        destination_id: activeDestinationId
+      };
+
+      const response = await fetch(`/trips/${activeEndTripId}/complete`, { 
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.ok) {
+        alert("Welcome home! Memory saved and points awarded.");
+        window.location.reload();
+      } else {
+        const data = await response.json();
+        alert("Error: " + data.detail);
+      }
+    }
+    // -----------------------
+
+    // Used for existing RealTrips (Both solo and groups)
     async function startTrip(tripId) {
       if (confirm("Are you ready to start this journey? It will be moved to Active!")) {
         const response = await fetch(`/trips/${tripId}/start`, { method: 'POST' });
@@ -457,19 +567,7 @@
       }
     }
 
-    async function endTrip(tripId) {
-      if (confirm("Are you sure you want to end this trip? Your group will receive their +1 Travel Score!")) {
-        const response = await fetch(`/trips/${tripId}/complete`, { method: 'POST' });
-        if (response.ok) {
-          alert("Welcome home! Points have been awarded.");
-          window.location.reload();
-        } else {
-          const data = await response.json();
-          alert("Error: " + data.detail);
-        }
-      }
-    }
-
+    // Used ONLY for Wishlist items creating brand new trips
     async function goSolo(destinationId) {
       if (confirm("Are you sure you want to go solo? This will instantly start an Ongoing Trip!")) {
         const response = await fetch(`/trips/go-solo/${destinationId}`, { method: 'POST' });

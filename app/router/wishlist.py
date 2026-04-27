@@ -13,7 +13,11 @@ templates = Jinja2Templates(directory="app/templates")
 @router.get("/wishlist-page", response_class=HTMLResponse)
 def get_wishlist_page(request: Request, user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     # 1. Fetch Destinations
-    dest_query = text("SELECT d.DestinationID, d.Name, d.Region, CASE WHEN w.UserID IS NOT NULL THEN 1 ELSE 0 END AS is_wished FROM Destination d LEFT JOIN WishdFor w ON d.DestinationID = w.DestinationID AND w.UserID = :user_id")
+    dest_query = text("""SELECT d.DestinationID, d.Name, d.Region, CASE 
+                      WHEN w.UserID IS NOT NULL THEN 1 ELSE 0 END AS is_wished 
+                      FROM Destination d 
+                      LEFT JOIN WishdFor w 
+                      ON d.DestinationID = w.DestinationID AND w.UserID = :user_id""")
     all_destinations = [dict(row) for row in db.execute(dest_query, {"user_id": user["id"]}).mappings().all()]
 
     # 2. Fetch Matches (Users wanting to go to the same places)

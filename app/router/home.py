@@ -27,13 +27,20 @@ def home(request: Request, db: Session = Depends(get_db)):
     """)
     trending_dests = [dict(row) for row in db.execute(trending_query).mappings().all()]
 
-    on_tour_query = text("""
-        SELECT u.Username, d.Name AS DestinationName FROM TravelRecord tr
-        JOIN User u ON tr.UserID = u.ID JOIN Destination d ON tr.DestinationID = d.DestinationID
-        WHERE tr.RecordID IN (SELECT MAX(RecordID) FROM TravelRecord GROUP BY UserID)
-        ORDER BY tr.TimeStamp DESC LIMIT 4
-    """)
-    on_tour_users = [dict(row) for row in db.execute(on_tour_query).mappings().all()]
+    on_tour_raw = db.execute(text("""
+        SELECT DISTINCT 
+            u.Username, 
+            COALESCE(
+                (SELECT d.Name FROM Destination d WHERE g.GroupName LIKE CONCAT('%', d.Name, '%') LIMIT 1),
+                'Unknown Destination'
+            ) AS DestinationName
+        FROM TRIP t
+        JOIN `Group` g ON t.GroupID = g.GroupID
+        LEFT JOIN GroupMember gm ON g.GroupID = gm.GroupID
+        JOIN User u ON (u.ID = g.GroupAdminID OR u.ID = gm.UserID)
+        WHERE t.Status = 'Ongoing'
+    """)).mappings().all()
+    on_tour_users = [dict(row) for row in on_tour_raw]
     
     return templates.TemplateResponse(
         request=request, name="home.html", 
