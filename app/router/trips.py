@@ -159,7 +159,6 @@ def start_trip(trip_id: int, user: dict = Depends(get_current_user), db: Session
 # ---------------------------------------------------------
 @router.post("/trips/{trip_id}/complete")
 def complete_trip(trip_id: int, payload: TripCompletionRequest, user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
-    # 1. Create the Travel Record
     db.execute(text("""
         INSERT INTO TravelRecord (Description, TimeStamp, UserID, DestinationID)
         VALUES (:desc, NOW(), :uid, :dest_id)
@@ -171,7 +170,6 @@ def complete_trip(trip_id: int, payload: TripCompletionRequest, user: dict = Dep
     
     record_id = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
 
-    # 2. Update Trip Status
     db.execute(text("""
         UPDATE TRIP 
         SET Status = 'Completed', RecordID = :record_id 
@@ -181,7 +179,6 @@ def complete_trip(trip_id: int, payload: TripCompletionRequest, user: dict = Dep
         "record_id": record_id
     })
     
-    # 3. Get Group Info for Score & Wishlist Cleanup
     group_info = db.execute(text("""
         SELECT g.GroupID, g.GroupAdminID 
         FROM `Group` g
@@ -193,21 +190,6 @@ def complete_trip(trip_id: int, payload: TripCompletionRequest, user: dict = Dep
         group_id = group_info['GroupID']
         admin_id = group_info['GroupAdminID']
 
-        # --- WISHLIST CLEANUP LOGIC ---
-        # We delete the destination from the wishlist for the Admin 
-        # AND all members of this specific group.
-        db.execute(text("""
-            DELETE FROM WishdFor 
-            WHERE DestinationID = :dest_id 
-            AND (UserID = :admin_id OR UserID IN (SELECT UserID FROM GroupMember WHERE GroupID = :group_id))
-        """), {
-            "dest_id": payload.destination_id, 
-            "admin_id": admin_id, 
-            "group_id": group_id
-        })
-        # ------------------------------
-
-        # 4. Award Points (Existing Logic)
         db.execute(text("""
             INSERT INTO Earns (ID, BadgeID, TravelScore) 
             VALUES (:admin_id, 101, 1) 
@@ -221,4 +203,4 @@ def complete_trip(trip_id: int, payload: TripCompletionRequest, user: dict = Dep
         """), {"group_id": group_id})
         
     db.commit()
-    return {"message": "Trip completed! Wishlist updated and points awarded."}
+    return {"message": "Trip completed! Your memory has been saved and Travel Score updated."}

@@ -221,3 +221,8 @@ def post_register(
     db.add(new_user)
     db.commit()
     return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+@router.get("/logout", include_in_schema=False)
+def logout():
+    response = RedirectResponse(url="/auth/login", status_code=status.HTTP_302_FOUND)
+    response.delete_cookie(key="access_token")
+    return response
