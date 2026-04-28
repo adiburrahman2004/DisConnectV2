@@ -1,8 +1,8 @@
 from app.database import Base
-from sqlalchemy import Column, Integer, String, SmallInteger, ForeignKey, Float, DateTime, text, Enum
+# Added 'Date' to the imports below
+from sqlalchemy import Column, Integer, String, SmallInteger, ForeignKey, Float, DateTime, Date, text, Enum
 from sqlalchemy.orm import relationship
-from sqlalchemy.sql import func 
-
+from sqlalchemy.sql import func
 class User(Base):
     __tablename__ = "User"
 
@@ -78,7 +78,10 @@ class WishdFor(Base):
 
     UserID = Column(Integer, ForeignKey("User.ID"), primary_key=True)
     DestinationID = Column(Integer, ForeignKey("Destination.DestinationID"), primary_key=True)
-
+    
+    # New columns for date range logic
+    PreferredStartDate = Column(Date, nullable=True)
+    PreferredEndDate = Column(Date, nullable=True)
 class AddDrop(Base):
     __tablename__ = "ADD/DROP" 
 

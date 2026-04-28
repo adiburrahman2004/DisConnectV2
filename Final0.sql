@@ -1,6 +1,6 @@
 -- MySQL dump 10.13  Distrib 9.6.0, for macos15 (arm64)
 --
--- Host: localhost    Database: DisCo_v1
+-- Host: localhost    Database: DisCO_v1
 -- ------------------------------------------------------
 -- Server version	9.6.0
 
@@ -21,7 +21,7 @@ SET @@SESSION.SQL_LOG_BIN= 0;
 -- GTID state at the beginning of the backup 
 --
 
-SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ 'ddccdff2-f8ec-11f0-af70-a321bc4b4575:1-365';
+SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ 'ddccdff2-f8ec-11f0-af70-a321bc4b4575:1-517';
 
 --
 -- Table structure for table `ADD/DROP`
@@ -124,7 +124,7 @@ CREATE TABLE `Earns` (
 
 LOCK TABLES `Earns` WRITE;
 /*!40000 ALTER TABLE `Earns` DISABLE KEYS */;
-INSERT INTO `Earns` VALUES (1,101,85),(1,102,100),(3,103,40);
+INSERT INTO `Earns` VALUES (1,101,85),(1,102,100),(3,103,40),(5,101,3),(6,101,4),(9,101,11);
 /*!40000 ALTER TABLE `Earns` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -143,7 +143,7 @@ CREATE TABLE `Group` (
   PRIMARY KEY (`GroupID`),
   KEY `fk_group_admin` (`GroupAdminID`),
   CONSTRAINT `fk_group_admin` FOREIGN KEY (`GroupAdminID`) REFERENCES `User` (`ID`)
-) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=51 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -152,7 +152,7 @@ CREATE TABLE `Group` (
 
 LOCK TABLES `Group` WRITE;
 /*!40000 ALTER TABLE `Group` DISABLE KEYS */;
-INSERT INTO `Group` VALUES (1,'Europe Explorers',2,1),(2,'Bali Beach Boys',2,2),(3,'Sokhina',0,1),(4,'1',0,3),(5,'Desi',9,6),(6,'Expedition to Paris',3,9),(8,'Expedition to Uluwatu',3,5),(9,'Expedition to Uluwatu',3,9),(10,'Expedition to Dhaka',2,5),(14,'Trip to Uluwatu',1,5),(15,'Trip to Uluwatu',1,5),(18,'Paris (Solo)',NULL,5),(19,'Uluwatu (Solo)',NULL,5),(20,'Tokyo (Solo)',NULL,5),(21,'New York (Solo)',NULL,5),(22,'Cairo (Solo)',NULL,5);
+INSERT INTO `Group` VALUES (1,'Europe Explorers',2,1),(2,'Bali Beach Boys',2,2),(3,'Sokhina',0,1),(4,'1',0,3),(18,'Paris (Solo)',NULL,5),(19,'Uluwatu (Solo)',NULL,5),(20,'Tokyo (Solo)',NULL,5),(21,'New York (Solo)',NULL,5),(22,'Cairo (Solo)',NULL,5),(23,'Paris (Solo)',NULL,5),(24,'Tokyo (Solo)',NULL,5),(25,'Paris (Solo)',NULL,5),(28,'Dhaka (Solo)',NULL,9),(29,'Paris (Solo)',NULL,5),(36,'Uluwatu (Solo)',NULL,6),(37,'Dhaka (Solo)',NULL,6),(39,'Uluwatu (Solo)',NULL,6),(40,'Uluwatu (Solo)',NULL,9),(41,'Paris (Solo)',NULL,9),(44,'Uluwatu (Solo)',NULL,6),(47,'Trip to Paris',1,6),(49,'Trip to Paris',1,9);
 /*!40000 ALTER TABLE `Group` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -177,7 +177,7 @@ CREATE TABLE `GroupInvitation` (
   CONSTRAINT `groupinvitation_ibfk_1` FOREIGN KEY (`GroupID`) REFERENCES `Group` (`GroupID`),
   CONSTRAINT `groupinvitation_ibfk_2` FOREIGN KEY (`SenderID`) REFERENCES `User` (`ID`),
   CONSTRAINT `groupinvitation_ibfk_3` FOREIGN KEY (`ReceiverID`) REFERENCES `User` (`ID`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -186,7 +186,7 @@ CREATE TABLE `GroupInvitation` (
 
 LOCK TABLES `GroupInvitation` WRITE;
 /*!40000 ALTER TABLE `GroupInvitation` DISABLE KEYS */;
-INSERT INTO `GroupInvitation` VALUES (1,1,5,1,'Pending','2026-04-25 15:28:42'),(2,14,5,1,'Pending','2026-04-25 16:13:31'),(3,2,5,2,'Pending','2026-04-25 16:13:36'),(4,15,5,1,'Pending','2026-04-25 16:33:12');
+INSERT INTO `GroupInvitation` VALUES (1,1,5,1,'Pending','2026-04-25 15:28:42'),(3,2,5,2,'Pending','2026-04-25 16:13:36'),(9,2,9,2,'Pending','2026-04-26 19:19:27'),(11,1,9,1,'Pending','2026-04-26 19:22:15'),(19,41,6,9,'Accepted','2026-04-26 20:19:16'),(21,2,6,2,'Pending','2026-04-27 05:45:31'),(25,47,6,2,'Pending','2026-04-28 06:55:57'),(27,49,9,2,'Pending','2026-04-28 07:03:30'),(29,49,9,6,'Accepted','2026-04-28 07:03:51'),(30,47,6,9,'Accepted','2026-04-28 07:04:17');
 /*!40000 ALTER TABLE `GroupInvitation` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -215,7 +215,7 @@ CREATE TABLE `GroupMember` (
 
 LOCK TABLES `GroupMember` WRITE;
 /*!40000 ALTER TABLE `GroupMember` DISABLE KEYS */;
-INSERT INTO `GroupMember` VALUES (1,1,500.50,'Member'),(1,5,0.00,'Member'),(1,8,0.00,'Member'),(1,9,0.00,'Member'),(2,1,450.00,'Member'),(2,5,0.00,'Member'),(2,6,0.00,'Member'),(3,2,300.75,'Member'),(3,5,0.00,'Member'),(4,2,300.75,'Member'),(4,5,0.00,'Member'),(5,5,0.00,'Member'),(5,6,0.00,'Member'),(5,8,0.00,'Member'),(5,9,0.00,'Member'),(5,10,0.00,'Member'),(5,14,0.00,'Admin'),(5,15,0.00,'Admin'),(6,5,0.00,'Member'),(7,5,0.00,'Member'),(8,5,0.00,'Member'),(9,5,0.00,'Member'),(9,6,0.00,'Member'),(9,8,0.00,'Member'),(9,9,0.00,'Member'),(9,10,0.00,'Member');
+INSERT INTO `GroupMember` VALUES (1,1,500.50,'Member'),(2,1,450.00,'Member'),(3,2,300.75,'Member'),(4,2,300.75,'Member'),(5,49,0.00,'Member'),(6,47,0.00,'Admin'),(6,49,0.00,'Member'),(9,41,0.00,'Member'),(9,47,0.00,'Member'),(9,49,0.00,'Admin');
 /*!40000 ALTER TABLE `GroupMember` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -237,7 +237,7 @@ CREATE TABLE `TravelRecord` (
   KEY `fk_travel_destination` (`DestinationID`),
   CONSTRAINT `fk_travel_destination` FOREIGN KEY (`DestinationID`) REFERENCES `Destination` (`DestinationID`),
   CONSTRAINT `travelrecord_ibfk_1` FOREIGN KEY (`UserID`) REFERENCES `User` (`ID`)
-) ENGINE=InnoDB AUTO_INCREMENT=508 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=519 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -246,7 +246,7 @@ CREATE TABLE `TravelRecord` (
 
 LOCK TABLES `TravelRecord` WRITE;
 /*!40000 ALTER TABLE `TravelRecord` DISABLE KEYS */;
-INSERT INTO `TravelRecord` VALUES (501,'Summer backpacking through France','2026-04-20 10:00:00',1,1),(502,'Solo trip to Bali temples','2026-04-21 14:30:00',3,2),(503,'The street food in Old Dhaka is incredible. The biryani is a must-try!','2026-04-22 18:45:00',1,3),(504,'Caught a beautiful sunset at the Eiffel Tower. Crowded but worth it.','2026-04-23 20:15:00',3,1),(505,'Surfing was great today. The waves at Uluwatu are unmatched.','2026-04-24 09:30:00',1,2),(506,'Exploring Ahsan Manzil was like stepping back in time.','2026-04-24 11:00:00',3,3),(507,'Found a quiet cafe near the Louvre to just sit and people-watch all afternoon.','2026-04-24 14:00:00',1,1);
+INSERT INTO `TravelRecord` VALUES (501,'Summer backpacking through France','2026-04-20 10:00:00',1,1),(502,'Solo trip to Bali temples','2026-04-21 14:30:00',3,2),(503,'The street food in Old Dhaka is incredible. The biryani is a must-try!','2026-04-22 18:45:00',1,3),(504,'Caught a beautiful sunset at the Eiffel Tower. Crowded but worth it.','2026-04-23 20:15:00',3,1),(505,'Surfing was great today. The waves at Uluwatu are unmatched.','2026-04-24 09:30:00',1,2),(506,'Exploring Ahsan Manzil was like stepping back in time.','2026-04-24 11:00:00',3,3),(507,'Found a quiet cafe near the Louvre to just sit and people-watch all afternoon.','2026-04-24 14:00:00',1,1),(508,'It was good','2026-04-27 00:42:21',5,1),(509,'Best journey ever','2026-04-27 01:45:29',6,2),(510,'Moyla oonnnek','2026-04-27 01:53:02',6,3),(511,'best','2026-04-27 02:02:19',6,2),(512,'best one','2026-04-27 02:03:22',9,2),(513,'good','2026-04-27 02:14:37',9,1),(514,'onnek pani shathe gorom','2026-04-27 11:47:25',6,2),(515,'Khaite pari nai','2026-04-28 12:57:58',9,1),(516,'its good','2026-04-28 13:02:45',9,1),(517,'it was biigg','2026-04-28 13:08:59',9,1),(518,'shheeiii','2026-04-28 13:09:50',9,1);
 /*!40000 ALTER TABLE `TravelRecord` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -279,7 +279,7 @@ CREATE TABLE `TRIP` (
 
 LOCK TABLES `TRIP` WRITE;
 /*!40000 ALTER TABLE `TRIP` DISABLE KEYS */;
-INSERT INTO `TRIP` VALUES (1,'Planned','2026-06-15',2500.00,0.00,501,1),(2,'Completed','2026-03-10',1200.00,1150.40,502,2),(3,'Completed','2026-04-25',0.00,0.00,NULL,18),(4,'Completed','2026-04-25',0.00,0.00,NULL,19),(5,'Completed','2026-04-25',0.00,0.00,NULL,20),(6,'Completed','2026-04-25',0.00,0.00,NULL,21),(7,'Completed','2026-04-25',0.00,0.00,NULL,22);
+INSERT INTO `TRIP` VALUES (1,'Planned','2026-06-15',2500.00,0.00,501,1),(2,'Completed','2026-03-10',1200.00,1150.40,502,2),(3,'Completed','2026-04-25',0.00,0.00,NULL,18),(4,'Completed','2026-04-25',0.00,0.00,NULL,19),(5,'Completed','2026-04-25',0.00,0.00,NULL,20),(6,'Completed','2026-04-25',0.00,0.00,NULL,21),(7,'Completed','2026-04-25',0.00,0.00,NULL,22),(8,'Completed','2026-04-25',0.00,0.00,NULL,23),(9,'Completed','2026-04-25',0.00,0.00,NULL,24),(10,'Completed','2026-04-25',0.00,0.00,NULL,25),(11,'Completed','2026-04-26',0.00,0.00,NULL,28),(12,'Completed','2026-04-27',0.00,0.00,508,29),(13,'Completed','2026-04-27',0.00,0.00,509,36),(14,'Completed','2026-04-27',0.00,0.00,510,37),(15,'Completed','2026-04-27',0.00,0.00,511,39),(16,'Completed','2026-04-27',0.00,0.00,512,40),(17,'Completed','2026-04-27',0.00,0.00,513,41),(18,'Completed','2026-04-27',0.00,0.00,514,44),(19,'Completed','2026-04-28',0.00,0.00,515,41),(20,'Completed','2026-04-28',0.00,0.00,516,41),(21,'Completed','2026-04-28',0.00,0.00,517,41),(22,'Completed','2026-04-28',0.00,0.00,518,41);
 /*!40000 ALTER TABLE `TRIP` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -324,6 +324,8 @@ DROP TABLE IF EXISTS `WishdFor`;
 CREATE TABLE `WishdFor` (
   `UserID` int NOT NULL,
   `DestinationID` int NOT NULL,
+  `PreferredStartDate` date DEFAULT NULL,
+  `PreferredEndDate` date DEFAULT NULL,
   PRIMARY KEY (`UserID`,`DestinationID`),
   KEY `wishdfor_ibfk_2` (`DestinationID`),
   CONSTRAINT `wishdfor_ibfk_1` FOREIGN KEY (`UserID`) REFERENCES `User` (`ID`),
@@ -337,7 +339,7 @@ CREATE TABLE `WishdFor` (
 
 LOCK TABLES `WishdFor` WRITE;
 /*!40000 ALTER TABLE `WishdFor` DISABLE KEYS */;
-INSERT INTO `WishdFor` VALUES (2,1),(1,2),(9,2),(9,3),(9,4);
+INSERT INTO `WishdFor` VALUES (1,2,NULL,NULL),(2,1,NULL,NULL),(5,1,'2026-04-20','2026-04-30'),(5,2,'2026-04-20','2026-04-30'),(5,3,'2026-04-20','2026-04-30'),(6,1,'2026-04-20','2026-04-24');
 /*!40000 ALTER TABLE `WishdFor` ENABLE KEYS */;
 UNLOCK TABLES;
 SET @@SESSION.SQL_LOG_BIN = @MYSQLDUMP_TEMP_LOG_BIN;
@@ -351,4 +353,4 @@ SET @@SESSION.SQL_LOG_BIN = @MYSQLDUMP_TEMP_LOG_BIN;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-04-25 23:13:14
+-- Dump completed on 2026-04-28 13:11:56

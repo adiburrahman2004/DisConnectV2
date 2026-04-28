@@ -426,15 +426,30 @@
                 <div class="dest-name">{{ trip.GroupName }}</div>
               </td>
               <td>
-                <div class="trip-dates">{{ trip.Arival }}</div>
-                <div class="trip-sub">{{ trip.Status }}</div>
+                {% if trip.RecordType == 'Wishlist' %}
+                  {% if trip.Arival and '→' in trip.Arival %}
+                    <div class="trip-dates">📅 {{ trip.Arival }}</div>
+                  {% else %}
+                    <div class="trip-dates" style="color:var(--text-muted);">No dates set</div>
+                  {% endif %}
+                  <div class="trip-sub">{{ trip.Status }}</div>
+                {% else %}
+                  <div class="trip-dates">{{ trip.Arival }}</div>
+                  <div class="trip-sub">{{ trip.Status }}</div>
+                {% endif %}
               </td>
               <td>
                 {% if trip.RecordType == 'Wishlist' %}
-                  <div class="action-group">
+                  {% if trip.MemberCount > 1 and trip.GroupID > 0 %}
+                    <button class="btn-start" onclick="startGroupTrip({{ trip.GroupID }})">Start the Trip</button>
+                  {% elif trip.MemberCount > 1 %}
                     <button class="btn-start" onclick="window.location.href='/wishlist-page'">Find Match</button>
-                    <button class="btn-secondary" onclick="goSolo({{ trip.DestinationID }})">Go Solo</button>
-                  </div>
+                  {% else %}
+                    <div class="action-group">
+                      <button class="btn-start" onclick="window.location.href='/wishlist-page'">Find Match</button>
+                      <button class="btn-secondary" onclick="goSolo({{ trip.DestinationID }})">Go Solo</button>
+                    </div>
+                  {% endif %}
                 {% else %}
                   {% if trip.GroupAdminID == current_user_id %}
                     
@@ -442,7 +457,7 @@
                        <button class="btn-start" onclick="startTrip({{ trip.TripID }})">Start Trip</button>
                     {% else %}
                        <div class="action-group">
-                         <button class="btn-start" onclick="startTrip({{ trip.TripID }})">Go Solo</button>
+                         <button class="btn-start" onclick="startTrip({{ trip.TripID }})">Start Trip</button>
                          <button class="btn-secondary" onclick="window.location.href='/wishlist-page'">Find Match</button>
                        </div>
                     {% endif %}
@@ -559,6 +574,20 @@
         const response = await fetch(`/trips/${tripId}/start`, { method: 'POST' });
         if (response.ok) {
           alert("Journey Started! Have a safe flight.");
+          window.location.reload();
+        } else {
+          const data = await response.json();
+          alert("Error: " + data.detail);
+        }
+      }
+    }
+
+    // Used for Wishlist items where a group already exists (no TRIP row yet)
+    async function startGroupTrip(groupId) {
+      if (confirm("Are you ready to start this group journey?")) {
+        const response = await fetch(`/trips/start-group/${groupId}`, { method: 'POST' });
+        if (response.ok) {
+          alert("Group Journey Started! Have a safe trip.");
           window.location.reload();
         } else {
           const data = await response.json();

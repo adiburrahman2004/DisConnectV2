@@ -1,114 +1,83 @@
 # app/router/wishlist.py
 from fastapi import APIRouter, Request, Depends, HTTPException, status, Form
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.router.auth import get_current_user, get_db
-from fastapi.responses import HTMLResponse, RedirectResponse
 
 router = APIRouter(tags=["Wishlist"])
 templates = Jinja2Templates(directory="app/templates")
 
 @router.get("/wishlist-page", response_class=HTMLResponse)
 def get_wishlist_page(request: Request, user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
-    # 1. Fetch Destinations
-    dest_query = text("""SELECT d.DestinationID, d.Name, d.Region, CASE 
-                      WHEN w.UserID IS NOT NULL THEN 1 ELSE 0 END AS is_wished 
-                      FROM Destination d 
-                      LEFT JOIN WishdFor w 
-                      ON d.DestinationID = w.DestinationID AND w.UserID = :user_id""")
+    # 1. Fetch Destinations (Updated to include Preferred Dates)
+    dest_query = text("""
+        SELECT d.DestinationID, d.Name, d.Region, 
+               CASE WHEN w.UserID IS NOT NULL THEN 1 ELSE 0 END AS is_wished,
+               w.PreferredStartDate, w.PreferredEndDate
+        FROM Destination d 
+        LEFT JOIN WishdFor w 
+        ON d.DestinationID = w.DestinationID AND w.UserID = :user_id
+    """)
     all_destinations = [dict(row) for row in db.execute(dest_query, {"user_id": user["id"]}).mappings().all()]
-
-    # 2. Fetch Matches (Users wanting to go to the same places)
+ 
+    # 2. Fetch Matches (Includes dates of other users to see if plans align)
     match_query = text("""
         SELECT d.DestinationID, d.Name AS DestinationName, COUNT(w2.UserID) AS TotalOtherUsers, 
-        GROUP_CONCAT(u.Username) AS MatchedUsernames, GROUP_CONCAT(u.ID) AS MatchedUserIDs 
-        FROM WishdFor w1 
-        JOIN Destination d ON w1.DestinationID = d.DestinationID 
-        JOIN WishdFor w2 ON w1.DestinationID = w2.DestinationID AND w1.UserID != w2.UserID 
-        JOIN User u ON w2.UserID = u.ID 
-        WHERE w1.UserID = :user_id 
+        GROUP_CONCAT(CONCAT(u.Username, ' (', w2.PreferredStartDate, ' to ', w2.PreferredEndDate, ')')) AS MatchedUsernames, 
+        GROUP_CONCAT(u.ID) AS MatchedUserIDs 
+        FROM WishdFor w1
+        JOIN WishdFor w2 ON w1.DestinationID = w2.DestinationID AND w1.UserID != w2.UserID
+        JOIN User u ON w2.UserID = u.ID
+        JOIN Destination d ON w1.DestinationID = d.DestinationID
+        WHERE w1.UserID = :user_id
         GROUP BY d.DestinationID, d.Name
     """)
-    match_rows = db.execute(match_query, {"user_id": user["id"]}).mappings().all()
-    
-    matches = []
-    for row in match_rows:
-        matched_usernames = row["MatchedUsernames"].split(",") if row["MatchedUsernames"] else []
-        matched_user_ids = row["MatchedUserIDs"].split(",") if row["MatchedUserIDs"] else []
-        
-        users_list = [
-            {"Username": uname, "UserID": uid} 
-            for uname, uid in zip(matched_usernames, matched_user_ids)
-        ]
-        
-        matches.append({
-            "DestinationID": row["DestinationID"], 
-            "DestinationName": row["DestinationName"], 
-            "MatchedCount": row["TotalOtherUsers"], 
-            "MatchedUsers": users_list
-        })
-
-    # 3. Sidebar (Trending/On Tour)
-    trending_dests = [dict(row) for row in db.execute(text("SELECT d.DestinationID, d.Name, d.Region, COUNT(w.UserID) AS wish_count FROM Destination d LEFT JOIN WishdFor w ON d.DestinationID = w.DestinationID GROUP BY d.DestinationID, d.Name, d.Region ORDER BY wish_count DESC, d.Name LIMIT 5")).mappings().all()]
-    on_tour_users = [dict(row) for row in db.execute(text("SELECT u.Username, d.Name AS DestinationName FROM TravelRecord tr JOIN User u ON tr.UserID = u.ID JOIN Destination d ON tr.DestinationID = d.DestinationID WHERE tr.RecordID IN (SELECT MAX(RecordID) FROM TravelRecord GROUP BY UserID) ORDER BY tr.TimeStamp DESC LIMIT 4")).mappings().all()]
-
-    # 4. NEW: Fetch existing groups planning trips to the user's wishlisted destinations
-    # We assume 'Trip' links to 'Destination' via DestinationID.
-    existing_groups_query = text("""
-        SELECT 
-            g.GroupID, 
-            g.GroupName, 
-            g.GroupAdminID, 
-            tr.DestinationID, 
-            d.Name as DestinationName 
-        FROM `Group` g 
-        JOIN Trip t ON g.GroupID = t.GroupID 
-        JOIN TravelRecord tr ON t.RecordID = tr.RecordID 
-        JOIN Destination d ON tr.DestinationID = d.DestinationID
-        WHERE tr.DestinationID IN (SELECT DestinationID FROM WishdFor WHERE UserID = :user_id)
-        AND g.GroupAdminID != :user_id
-    """)
-    existing_groups = [dict(row) for row in db.execute(existing_groups_query, {"user_id": user["id"]}).mappings().all()]
-
+    matches = [dict(row) for row in db.execute(match_query, {"user_id": user["id"]}).mappings().all()]
+ 
     return templates.TemplateResponse(
-        request=request, 
+        request=request,
         name="wishlist.html", 
-        context={
-            "destinations": all_destinations, 
-            "matches": matches, 
-            "trending_destinations": trending_dests, 
-            "on_tour": on_tour_users,
-            "existing_groups": existing_groups # Now available in your HTML!
-        }
+        context={"destinations": all_destinations, "matches": matches}
     )
-
-@router.post("/wishlist/add")
-def add_to_wishlist(destination_id: int = Form(...), user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
-    if not db.execute(text("SELECT 1 FROM WishdFor WHERE UserID = :uid AND DestinationID = :did"), {"uid": user["id"], "did": destination_id}).first():
-        db.execute(text("INSERT INTO WishdFor (UserID, DestinationID) VALUES (:uid, :did)"), {"uid": user["id"], "did": destination_id})
-        db.commit()
-    return {"message": "Added to Wishlist!"}
-@router.post("/wishlist/remove")
-def remove_from_wishlist(
-    destination_id: int = Form(...), 
+@router.post("/add-to-wishlist/{destination_id}")
+def add_to_wishlist(
+    destination_id: int, 
+    start_date: str = Form(...), # Required date from form
+    end_date: str = Form(...),   # Required date from form
     user: dict = Depends(get_current_user), 
     db: Session = Depends(get_db)
 ):
-    try:
-        delete_query = text("DELETE FROM WishdFor WHERE UserID = :uid AND DestinationID = :did")
-        db.execute(delete_query, {"uid": user["id"], "did": destination_id})
-        db.commit()
-        
-        # INSTEAD OF JSON, REDIRECT BACK TO THE WISHLIST PAGE
-        return RedirectResponse(url="/wishlist-page", status_code=status.HTTP_302_FOUND)
+    # Using ON DUPLICATE KEY UPDATE allows users to update their dates if they click it again
+    query = text("""
+        INSERT INTO WishdFor (UserID, DestinationID, PreferredStartDate, PreferredEndDate) 
+        VALUES (:uid, :did, :start, :end)
+        ON DUPLICATE KEY UPDATE PreferredStartDate = :start, PreferredEndDate = :end
+    """)
     
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=f"Failed to remove from wishlist: {str(e)}")
-# ---------------- NEW ROUTES ----------------
+    db.execute(query, {
+        "uid": user["id"], 
+        "did": destination_id, 
+        "start": start_date, 
+        "end": end_date
+    })
+    db.commit()
+    return RedirectResponse(url="/wishlist-page", status_code=status.HTTP_302_FOUND)
+ 
+@router.post("/remove-from-wishlist/{destination_id}")
+def remove_from_wishlist(destination_id: int, user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    query = text("DELETE FROM WishdFor WHERE UserID = :uid AND DestinationID = :did")
+    db.execute(query, {"uid": user["id"], "did": destination_id})
+    db.commit()
+    return RedirectResponse(url="/wishlist-page", status_code=status.HTTP_302_FOUND)
 
+@router.post("/remove-from-wishlist/{destination_id}")
+def remove_from_wishlist(destination_id: int, user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    query = text("DELETE FROM WishdFor WHERE UserID = :uid AND DestinationID = :did")
+    db.execute(query, {"uid": user["id"], "did": destination_id})
+    db.commit()
+    return RedirectResponse(url="/wishlist-page", status_code=status.HTTP_302_FOUND)
 @router.post("/wishlist/invite-match")
 def invite_matched_user(
     receiver_id: int = Form(...), 
