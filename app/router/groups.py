@@ -45,24 +45,42 @@ def get_groups_page(request: Request, user: user_dependency, db: db_dependency):
 
     # MANAGED GROUPS
     managed_groups_raw = db.execute(text("""
-        SELECT g.GroupID, g.GroupName,
-               COALESCE(
-                   (SELECT t2.Status FROM TRIP t2 WHERE t2.GroupID = g.GroupID
-                    ORDER BY FIELD(LOWER(t2.Status), 'ongoing', 'planned', 'pending', 'completed') LIMIT 1),
-                   'Planned'
-               ) as Status,
-               COALESCE(
-                   (SELECT d2.Name FROM TRIP t2
-                    JOIN TravelRecord tr2 ON t2.RecordID = tr2.RecordID
-                    JOIN Destination d2 ON tr2.DestinationID = d2.DestinationID
-                    WHERE t2.GroupID = g.GroupID LIMIT 1),
-                   (SELECT Name FROM Destination WHERE g.GroupName LIKE CONCAT('%', Name, '%') LIMIT 1)
-               ) as Location
-        FROM `Group` g
-        WHERE g.GroupAdminID = :uid
-          AND NOT EXISTS (
-              SELECT 1 FROM TRIP t WHERE t.GroupID = g.GroupID
-              AND LOWER(t.Status) = 'completed'
+        SELECT
+    g.GroupID,
+    g.GroupName,
+    IFNULL(
+        (
+            SELECT t2.Status
+            FROM TRIP t2
+            WHERE t2.GroupID = g.GroupID
+            ORDER BY FIELD(LOWER(t2.Status), 'ongoing', 'planned', 'pending', 'completed')
+            LIMIT 1
+        ),
+        'Planned'
+    ) AS Status,
+    IFNULL(
+        (
+            SELECT d2.Name
+            FROM TRIP t2
+            JOIN TravelRecord tr2 ON t2.RecordID = tr2.RecordID
+            JOIN Destination d2 ON tr2.DestinationID = d2.DestinationID
+            WHERE t2.GroupID = g.GroupID
+            LIMIT 1
+        ),
+        (
+            SELECT Name
+            FROM Destination
+            WHERE g.GroupName LIKE CONCAT('%', Name, '%')
+            LIMIT 1
+        )
+    ) AS Location
+FROM `Group` g
+WHERE g.GroupAdminID = :uid
+  AND NOT EXISTS (
+      SELECT 1
+      FROM TRIP t
+      WHERE t.GroupID = g.GroupID
+        AND LOWER(t.Status) = 'completed'
           )
     """), {"uid": user_id}).mappings().all()
 

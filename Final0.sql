@@ -110,7 +110,7 @@ DROP TABLE IF EXISTS `Earns`;
 CREATE TABLE `Earns` (
   `ID` int NOT NULL,
   `BadgeID` int NOT NULL,
-  `TravelScore` int DEFAULT NULL,
+  `TravelScore` int NOT NULL DEFAULT 0,
   PRIMARY KEY (`ID`,`BadgeID`),
   KEY `BadgeID` (`BadgeID`),
   CONSTRAINT `earns_ibfk_1` FOREIGN KEY (`ID`) REFERENCES `User` (`ID`),

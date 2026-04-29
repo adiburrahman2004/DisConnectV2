@@ -163,19 +163,24 @@ def get_earned_badges(user: user_dependency, db: db_dependency):
 
 @router.get("/leaderboard", status_code=status.HTTP_200_OK)
 def get_leaderboard(db: db_dependency):
-    """Top users by total travel score and badge count."""
+    """Top users by total travel score."""
     sql = text(
         "SELECT u.ID, u.Username, u.Email, "
-        "COALESCE(SUM(e.TravelScore), 0) AS total_travel_score, "
-        "COUNT(DISTINCT e.BadgeID) AS badge_count "
+        "SUM(e.TravelScore) AS total_travel_score "
         "FROM User u "
         "LEFT JOIN Earns e ON u.ID = e.ID "
         "GROUP BY u.ID, u.Username, u.Email "
-        "ORDER BY total_travel_score DESC, badge_count DESC "
+        "ORDER BY total_travel_score DESC "
         "LIMIT 10"
     )
     rows = db.execute(sql).mappings().all()
-    return {"leaderboard": [dict(row) for row in rows]}
+    leaderboard = []
+    for row in rows:
+        record = dict(row)
+        if record.get("total_travel_score") is None:
+            record["total_travel_score"] = 0
+        leaderboard.append(record)
+    return {"leaderboard": leaderboard}
 
 
 @router.get("/destination-popularity", status_code=status.HTTP_200_OK)
