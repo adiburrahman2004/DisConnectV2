@@ -14,8 +14,29 @@ from app.models import User
 # Import your routers
 from app.router import auth, badges, destinations, groups, leaderboard, travel_records, trips, users, wishlist, home
 
+# New imports for DB wait
+import time
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
+
 load_dotenv()
 app = FastAPI(title="DisConnect Travel API")
+
+# Wait-for-DB helper
+def wait_for_db(engine, retries=10, delay=3):
+    for i in range(retries):
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            return
+        except OperationalError:
+            print("Waiting for DB... retry", i + 1)
+            time.sleep(delay)
+    raise RuntimeError("Database not available")
+
+# Ensure DB is ready before creating tables
+wait_for_db(engine)
+
 models.Base.metadata.create_all(bind=engine)
 
 # --- Path Configuration ---
